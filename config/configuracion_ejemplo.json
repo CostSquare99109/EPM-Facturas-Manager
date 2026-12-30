@@ -1,0 +1,15 @@
+{
+  "mensaje": "Hola, te compartimos la factura de EPM del contrato {contrato}.",
+  "url_epm_inicio": "https://aplicaciones.epm.com.co/facturaweb/",
+  "url_epm_facturas": "https://aplicaciones.epm.com.co/facturaweb/#/facturas/pagar-servicios-publicos",
+  "url_whatsapp": "https://web.whatsapp.com",
+  "canal_navegador": "chromium",
+  "dpi_imagen": 150,
+  "tiempo_espera_login_epm": 300,
+  "tiempo_espera_login_whatsapp": 300,
+  "tiempo_espera_descarga": 45,
+  "tiempo_espera_chat": 60,
+  "tiempo_espera_resultado_epm": 30,
+  "reintentos_epm": 2,
+  "confirmar_con_enter": true
+}

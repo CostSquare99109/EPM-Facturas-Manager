@@ -1,0 +1,68 @@
+EPM Facturas Manager 1.0.0 - Paquete portable para Windows 10/11 (x64)
+======================================================================
+
+Contenido
+---------
+- EPMFacturas.exe: aplicacion de escritorio.
+- _internal/: dependencias, Chromium de Playwright y recursos. No la separe del EXE.
+- LEEME.txt: este archivo.
+- PRIVACIDAD.md: manejo de datos locales, perfiles e informacion sensible.
+
+Inicio rapido
+-------------
+1. Descomprima todo el ZIP en una carpeta con permisos de escritura
+   (por ejemplo, C:\Users\<usuario>\EPMFacturasManager). No ejecute el EXE
+   desde dentro del ZIP ni en una carpeta de solo lectura.
+2. Abra EPMFacturas.exe.
+3. En Configuracion revise el mensaje de WhatsApp, las URLs y los tiempos.
+4. En Importar Excel seleccione su archivo, la hoja y las columnas de
+   contrato y telefono; revise la vista previa e importe. La importacion
+   se habilita cuando todas las filas son validas.
+5. En Automatizacion pulse Iniciar. Se abriran dos ventanas del navegador
+   (Chromium incluido por defecto):
+   - EPM: inicie sesion manualmente cuando el portal lo solicite.
+   - WhatsApp Web: escanee el codigo QR si no tiene sesion iniciada.
+6. La aplicacion consulta EPM, descarga el PDF, convierte la segunda pagina
+   a JPG y prepara el mensaje con la imagen en WhatsApp Web.
+7. Revise el mensaje en WhatsApp Web y pulse Enter o el boton Enviar de
+   WhatsApp. La aplicacion detecta el Enter o el boton "Confirmar envio
+   manual" de su interfaz para registrar la confirmacion humana.
+8. La aplicacion nunca envia mensajes por su cuenta ni verifica si el
+   mensaje fue entregado o leido. Si no se detecta el Enter, use el boton
+   "Confirmar envio manual" una vez que usted mismo haya enviado el mensaje.
+
+Datos locales
+-------------
+La aplicacion guarda perfiles de navegador, base SQLite, configuracion,
+facturas procesadas y registros en:
+  %LOCALAPPDATA%\EPMFacturas
+
+Puede cambiarlo con la variable de entorno EPM_FACTURAS_DATOS o con la
+opcion --datos DIRECTORIO.
+
+Verificacion rapida
+-------------------
+Desde una terminal, en la carpeta del EXE:
+
+  EPMFacturas.exe --version --reporte version.txt
+  EPMFacturas.exe --autodiagnostico --navegador --reporte reporte.txt
+
+El ejecutable no abre ventana de consola: la version y el resultado del
+autodiagnostico se escriben en el archivo indicado con --reporte. El
+reporte de autodiagnostico debe terminar con "Resultado: CORRECTO".
+
+Privacidad y limites
+--------------------
+- Los perfiles de navegador contienen sesiones iniciadas: no comparta ni
+  publique la carpeta de datos.
+- El acceso a EPM requiere que usted inicie sesion manualmente. La
+  aplicacion no solicita, almacena ni escribe credenciales.
+- La aplicacion no evade mecanismos de seguridad del portal (por ejemplo,
+  Cloudflare). Si el portal bloquea la automatizacion, el proceso se
+  detiene e informa el error.
+- Los selectores del portal EPM y de WhatsApp Web dependen de la interfaz
+  publica de terceros y pueden cambiar sin aviso.
+- Se recomienda revisar cada mensaje y cada factura antes de confirmar.
+
+Documentacion completa: consulte el repositorio privado del proyecto
+(README.md y carpeta docs/).
