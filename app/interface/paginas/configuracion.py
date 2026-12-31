@@ -72,7 +72,8 @@ class PaginaConfiguracion(PaginaBase):
         ).grid(row=0, column=0, sticky="w", padx=16, pady=(12, 4))
         etiqueta_suave(
             panel_mensaje,
-            "Use {contrato} y {telefono} como campos dinámicos. Máximo 4000 caracteres. "
+            "Campos dinámicos: {contrato}, {telefono}, {propietario}, {inquilino}, "
+            "{mes_actual} y {mes_pasado}. Máximo 4000 caracteres. "
             "El mensaje se escribe en el chat, pero usted lo envía manualmente.",
             wraplength=480,
         ).grid(row=1, column=0, sticky="w", padx=16, pady=(0, 8))
@@ -362,16 +363,10 @@ class PaginaConfiguracion(PaginaBase):
             return
         if not messagebox.askokcancel(
             "Restaurar predeterminados",
-            "¿Restaurar el mensaje, las direcciones y los tiempos predeterminados?\n\n"
-            "Se conservarán el último Excel usado y las preferencias de carpetas.",
+            "¿Restaurar el mensaje, las direcciones y los tiempos predeterminados?",
         ):
             return
         predeterminada = Configuracion()
-        actual = self.contexto.configuracion
-        predeterminada.ultimo_excel = actual.ultimo_excel
-        predeterminada.ultima_hoja = actual.ultima_hoja
-        predeterminada.ultima_columna_contrato = actual.ultima_columna_contrato
-        predeterminada.ultima_columna_telefono = actual.ultima_columna_telefono
         self._cargar_formulario(predeterminada)
         self._mensaje_estado.configure(
             text="Valores predeterminados cargados. Pulse Guardar cambios para aplicarlos.",

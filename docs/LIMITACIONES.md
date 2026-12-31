@@ -6,13 +6,13 @@ Este documento resume qué hace la aplicación, qué no hace y qué aspectos no 
 
 EPM Facturas Manager apoya un flujo operativo concreto:
 
-1. Importar un listado de clientes desde Excel.
-2. Consultar un contrato en Factura Web de EPM y descargar su factura en PDF.
-3. Convertir la segunda página del PDF a JPG.
+1. Registrar los clientes manualmente con contrato, propietario, inquilino y teléfono.
+2. Consultar un contrato en Históricos Factura de EPM: omitir clientes con la factura más reciente pagada, contar los retrasos y descargar la factura en PDF.
+3. Convertir la segunda página del PDF a JPG y leer el "Valor a pagar" con su color.
 4. Preparar el mensaje con la imagen en WhatsApp Web.
 5. Registrar la confirmación humana del envío.
 
-La aplicación no interpreta el contenido de la factura, no calcula valores, no corrige datos del Excel y no administra respuestas de los clientes.
+La aplicación no interpreta el contenido de la factura, no calcula valores, no administra respuestas de los clientes y no corrige los datos capturados por la persona.
 
 ## Qué no hace la aplicación
 
@@ -61,7 +61,9 @@ En esos casos existe el botón **Confirmar envío manual**, que solo está activ
 - Se asume que la factura tiene al menos dos páginas y que la segunda contiene el detalle que se desea compartir. Un PDF de una sola página se rechaza como incompleto.
 - La validación comprueba la firma `%PDF`, el número de páginas y que el número de contrato aparezca en el texto extraíble. Un PDF escaneado solo como imagen podría no contener texto del contrato y ser rechazado.
 - La validación de la imagen JPG comprueba que el archivo sea JPEG y que tenga contenido visible suficiente. No es un OCR ni una verificación semántica de la factura.
-- Si EPM entrega varias facturas para un contrato, la aplicación intenta hasta las tres primeras tarjetas descargables y se queda con el primer PDF válido. No selecciona una factura específica por periodo, vencimiento o estado de pago.
+- En Históricos Factura la aplicación descarga el PDF de la primera fila (la factura más reciente) y lo valida. El estado de pago se lee de la columna "Pagado en": texto en la primera fila significa factura pagada; filas vacías consecutivas hacia abajo se cuentan como retrasos.
+- El conteo de retrasos usa la página actual de la tabla (10 filas). Si todas las filas visibles estuvieran vacías, se cuenta lo que haya y se informa con el valor disponible.
+- El precio se lee del texto de la segunda página cerca del rótulo "Valor a pagar" y su color se detecta por el color del texto y, como respaldo, por muestreo de píxeles. Si el portal cambia el formato del recuadro, la lectura puede fallar y la aplicación continúa con precio vacío (el color nunca bloquea el envío).
 
 ## Límites técnicos y operativos
 
@@ -75,8 +77,8 @@ En esos casos existe el botón **Confirmar envío manual**, que solo está activ
 
 ## Recomendaciones de operación
 
-- Pruebe primero con un Excel de dos o tres clientes propios o de prueba.
+- Pruebe primero con dos o tres clientes registrados a mano, propios o de prueba.
 - Revise cada vista previa de WhatsApp antes de enviar.
 - No deje la jornada desatendida en la etapa de confirmación.
 - Mantenga copias de seguridad de la carpeta de datos solo si aplica controles de acceso adecuados, porque contiene sesiones y facturas.
-- Actualice la aplicación solo desde el repositorio privado y verifique el SHA-256 del ZIP publicado.
+- Actualice la aplicación solo desde el repositorio del proyecto y verifique el SHA-256 del ZIP publicado.

@@ -1,5 +1,3 @@
-from pathlib import Path
-
 import customtkinter as ctk
 
 from app.interface.componentes import (
@@ -63,22 +61,22 @@ class PaginaDashboard(PaginaBase):
         ).pack(pady=(0, 8))
         etiqueta_suave(
             interior,
-            "Importe un archivo Excel con los contratos y teléfonos de sus clientes para comenzar.\n"
-            "El archivo original no se modifica y las filas con errores se muestran antes de importar.",
+            "Registre los contratos, propietarios, inquilinos y teléfonos de sus clientes\n"
+            "con el formulario de alta manual para comenzar.",
             font=fuente(13),
             justify="center",
             anchor="center",
         ).pack(pady=(0, 20))
         ctk.CTkButton(
             interior,
-            text="Importar Excel",
+            text="Registrar clientes",
             font=fuente(14, "bold"),
             fg_color=COLOR_ACENTO,
             hover_color=COLOR_ACENTO_HOVER,
             height=40,
             width=190,
             corner_radius=8,
-            command=lambda: self.navegar("importar"),
+            command=lambda: self.navegar("clientes_manual"),
         ).pack()
 
     def _construir_detalle(self):
@@ -105,16 +103,17 @@ class PaginaDashboard(PaginaBase):
             ("en_curso", "En proceso"),
             ("descargadas", "Facturas descargadas"),
             ("imagenes", "Imágenes JPG listas"),
+            ("pagadas", "Facturas pagadas"),
             ("errores", "Fallidos"),
             ("omitidos", "Omitidos"),
         ]
         for indice, (clave, titulo) in enumerate(definicion):
             tarjeta = crear_tarjeta(contenedor_tarjetas, titulo, "0")
             tarjeta["marco"].grid(
-                row=indice // 4, column=indice % 4, sticky="ew", padx=5, pady=5
+                row=indice // 3, column=indice % 3, sticky="ew", padx=5, pady=5
             )
             self._tarjetas[clave] = tarjeta
-        for columna in range(4):
+        for columna in range(3):
             contenedor_tarjetas.grid_columnconfigure(columna, weight=1)
         progreso = crear_panel(self._detalle)
         progreso.grid(row=2, column=0, sticky="ew", pady=(0, 10))
@@ -159,7 +158,7 @@ class PaginaDashboard(PaginaBase):
         ).pack(side="left", padx=(10, 0))
         ctk.CTkButton(
             acciones,
-            text="Importar otro Excel",
+            text="Registrar más clientes",
             font=fuente(13),
             fg_color="transparent",
             text_color=COLOR_TEXTO_SUAVE,
@@ -168,7 +167,7 @@ class PaginaDashboard(PaginaBase):
             hover_color="#e8eef6",
             height=36,
             corner_radius=8,
-            command=lambda: self.navegar("importar"),
+            command=lambda: self.navegar("clientes_manual"),
         ).pack(side="left", padx=(10, 0))
         marco_registro = ctk.CTkFrame(self._detalle, fg_color="transparent")
         marco_registro.grid(row=4, column=0, sticky="nsew")
@@ -193,11 +192,9 @@ class PaginaDashboard(PaginaBase):
         self._vacio.grid_remove()
         self._detalle.grid(row=0, column=0, sticky="nsew")
         estadisticas = self.contexto.repositorio.estadisticas(ejecucion.id)
-        archivo = Path(ejecucion.archivo_origen).name
         self._info_ejecucion.configure(
             text=(
-                f"Ejecución #{ejecucion.id}  |  {archivo}  |  Hoja: {ejecucion.hoja}"
-                f"  |  Creada: {formatear_fecha(ejecucion.creada_en)}"
+                f"Ejecución #{ejecucion.id}  |  Creada: {formatear_fecha(ejecucion.creada_en)}"
             )
         )
         self._estado_ejecucion.configure(
@@ -210,6 +207,7 @@ class PaginaDashboard(PaginaBase):
         actualizar_tarjeta(self._tarjetas["en_curso"], estadisticas["en_curso"], COLOR_INFO)
         actualizar_tarjeta(self._tarjetas["descargadas"], estadisticas["descargadas"], COLOR_TEXTO)
         actualizar_tarjeta(self._tarjetas["imagenes"], estadisticas["imagenes"], COLOR_TEXTO)
+        actualizar_tarjeta(self._tarjetas["pagadas"], estadisticas["pagadas"], COLOR_INFO)
         actualizar_tarjeta(self._tarjetas["errores"], estadisticas["errores"], COLOR_ERROR)
         actualizar_tarjeta(self._tarjetas["omitidos"], estadisticas["omitidos"], COLOR_TEXTO_SUAVE)
         self._barra.set(estadisticas["progreso"])

@@ -5,15 +5,9 @@ import pytest
 import main as modulo_main
 from app.diagnostico import (
     ReporteDiagnostico,
-    _verificar_excel,
     _verificar_pdf_y_jpg,
     _verificar_repositorio,
 )
-
-
-def test_verificar_excel_sintetico(tmp_path):
-    detalle = _verificar_excel(tmp_path)
-    assert "2 filas válidas" in detalle
 
 
 def test_verificar_repositorio_sqlite(tmp_path):
@@ -43,15 +37,19 @@ def test_reporte_registra_fallos_sin_propagar():
 
 
 def test_main_version(capsys):
+    from app import __version__
+
     assert modulo_main.main(["--version"]) == 0
-    assert "EPM Facturas Manager 1.0.0" in capsys.readouterr().out
+    assert f"EPM Facturas Manager {__version__}" in capsys.readouterr().out
 
 
 def test_main_version_con_reporte(tmp_path, capsys):
+    from app import __version__
+
     ruta = tmp_path / "reporte.txt"
     assert modulo_main.main(["--version", "--reporte", str(ruta)]) == 0
-    assert "1.0.0" in ruta.read_text(encoding="utf-8")
-    assert "1.0.0" in capsys.readouterr().out
+    assert __version__ in ruta.read_text(encoding="utf-8")
+    assert __version__ in capsys.readouterr().out
 
 
 def test_main_autodiagnostico_exitoso(tmp_path, monkeypatch, capsys):

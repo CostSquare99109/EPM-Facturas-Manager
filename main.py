@@ -17,7 +17,7 @@ def construir_parser():
     parser.add_argument(
         "--autodiagnostico",
         action="store_true",
-        help="Verifica dependencias, SQLite, Excel, conversión PDF a JPG y sale.",
+        help="Verifica dependencias, SQLite y conversión PDF a JPG y sale.",
     )
     parser.add_argument(
         "--navegador",

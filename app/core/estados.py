@@ -9,6 +9,7 @@ class EstadoProcesamiento(StrEnum):
     PREPARANDO_WHATSAPP = "preparando_whatsapp"
     ESPERANDO_CONFIRMACION = "esperando_confirmacion"
     CONFIRMADO_MANUALMENTE = "confirmado_manualmente"
+    FACTURA_PAGADA = "factura_pagada"
     OMITIDO = "omitido"
     FALLIDO = "fallido"
 
@@ -21,6 +22,7 @@ ETIQUETAS_ESTADO = {
     EstadoProcesamiento.PREPARANDO_WHATSAPP: "Preparando WhatsApp",
     EstadoProcesamiento.ESPERANDO_CONFIRMACION: "Esperando confirmación",
     EstadoProcesamiento.CONFIRMADO_MANUALMENTE: "Confirmado manualmente",
+    EstadoProcesamiento.FACTURA_PAGADA: "Factura Pagada",
     EstadoProcesamiento.OMITIDO: "Omitido",
     EstadoProcesamiento.FALLIDO: "Fallido",
 }
@@ -35,6 +37,7 @@ ESTADOS_EN_CURSO = {
 
 ESTADOS_FINALES = {
     EstadoProcesamiento.CONFIRMADO_MANUALMENTE,
+    EstadoProcesamiento.FACTURA_PAGADA,
     EstadoProcesamiento.OMITIDO,
     EstadoProcesamiento.FALLIDO,
 }

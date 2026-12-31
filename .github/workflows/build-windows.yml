@@ -92,7 +92,7 @@ jobs:
           Copy-Item "dist\EPMFacturas\*" $staging -Recurse
           Copy-Item "LEEME.txt" $staging
           Copy-Item "docs\PRIVACIDAD.md" $staging
-          $zip = "dist\EPM-Facturas-Manager-1.0.0-windows-x64.zip"
+          $zip = "dist\EPM-Facturas-Manager-1.1.0-windows-x64.zip"
           if (Test-Path $zip) { Remove-Item $zip -Force }
           Compress-Archive -Path "$staging\*" -DestinationPath $zip -CompressionLevel Optimal
           Add-Type -AssemblyName System.IO.Compression.FileSystem
@@ -119,6 +119,6 @@ jobs:
           retention-days: 30
           if-no-files-found: error
           path: |
-            dist/EPM-Facturas-Manager-1.0.0-windows-x64.zip
-            dist/EPM-Facturas-Manager-1.0.0-windows-x64.zip.sha256
+            dist/EPM-Facturas-Manager-1.1.0-windows-x64.zip
+            dist/EPM-Facturas-Manager-1.1.0-windows-x64.zip.sha256
             ${{ runner.temp }}/autodiagnostico.txt

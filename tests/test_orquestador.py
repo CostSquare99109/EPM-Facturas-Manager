@@ -4,7 +4,6 @@ from app.config import Configuracion
 from app.core.control import ControlEjecucion
 from app.core.estados import EstadoProcesamiento
 from app.core.eventos import BusEventos
-from app.models.importacion import FilaValidada
 from app.services.errores import ErrorAutenticacion, ErrorNavegador, ErrorPortal
 from app.services.orquestador import Orquestador, ResultadoJornada
 from app.services.repositorio import Repositorio
@@ -47,11 +46,12 @@ class SesionFalsa:
 
 
 class FakeEPM:
-    def __init__(self, pdf, fallos=None, abierta=True, cerrar_al_fallar=False):
+    def __init__(self, pdf, fallos=None, abierta=True, cerrar_al_fallar=False, pagados=()):
         self.pdf = pdf
         self.fallos = fallos or {}
         self.abierta = abierta
         self.cerrar_al_fallar = cerrar_al_fallar
+        self.pagados = set(pagados)
         self.consultas = []
         self.asegurar_llamado = False
         self.control_visto = None
@@ -69,7 +69,23 @@ class FakeEPM:
             if self.cerrar_al_fallar:
                 self.abierta = False
             raise self.fallos[contrato]
-        return {"paginas": 2, "texto": "texto de prueba", "datos": self.pdf}
+        if contrato in self.pagados:
+            return {
+                "datos": None,
+                "pagada": True,
+                "retrasos": 2,
+                "precio": None,
+                "precio_en_rojo": False,
+            }
+        return {
+            "paginas": 2,
+            "texto": "texto de prueba",
+            "datos": self.pdf,
+            "pagada": False,
+            "retrasos": 0,
+            "precio": None,
+            "precio_en_rojo": False,
+        }
 
     def pagina_abierta(self):
         return self.abierta
@@ -109,19 +125,23 @@ class FakeWhatsApp:
         return True
 
 
-def preparar_ejecucion(rutas_app, contratos=("1234567", "7654321"), mensaje="Factura del contrato {contrato}"):
+def preparar_ejecucion(
+    rutas_app,
+    contratos=("1234567", "7654321"),
+    mensaje="Factura del contrato {contrato}",
+):
     repo = Repositorio(rutas_app.base_datos)
     filas = [
-        FilaValidada(
-            numero_fila=indice + 2,
-            contrato_original=contrato,
-            telefono_original=f"5730011122{indice:02d}",
-            contrato=contrato,
-            telefono=f"5730011122{indice:02d}",
-        )
+        {
+            "numero_fila": indice + 1,
+            "contrato": contrato,
+            "telefono": f"5730011122{indice:02d}",
+            "propietario": f"Propietario {indice}",
+            "inquilino": f"Inquilino {indice}",
+        }
         for indice, contrato in enumerate(contratos)
     ]
-    ejecucion = repo.crear_ejecucion("clientes.xlsx", "Clientes", "A", "B", mensaje, filas)
+    ejecucion = repo.crear_ejecucion(mensaje, filas)
     configuracion = Configuracion(
         mensaje=mensaje,
         tiempo_espera_login_epm=30,
@@ -207,6 +227,28 @@ def test_flujo_completo_confirma_por_enter(rutas_app):
     final = [evento for evento in eventos if evento.tipo == "jornada_finalizada"][-1]
     assert final.datos["resultado"] == "completada"
     assert final.datos["estado"] == "finalizada"
+
+
+def test_factura_pagada_se_omite_sin_descargar(rutas_app):
+    repo, ejecucion, configuracion = preparar_ejecucion(rutas_app, contratos=("1234567",))
+    epm = FakeEPM(crear_pdf(), pagados={"1234567"})
+    orquestador, bus, control, sesion, epm, whatsapp = preparar_orquestador(
+        rutas_app, repo=repo, ejecucion=ejecucion, configuracion=configuracion, epm=epm
+    )
+    resultado = orquestador.ejecutar()
+    assert resultado == ResultadoJornada.COMPLETADA
+    cliente = repo.listar_clientes(ejecucion.id)[0]
+    assert cliente.estado == EstadoProcesamiento.FACTURA_PAGADA
+    assert cliente.retrasos == 2
+    assert cliente.ruta_pdf is None
+    assert cliente.ruta_imagen is None
+    assert whatsapp.mensajes == []
+    estadisticas = repo.estadisticas(ejecucion.id)
+    assert estadisticas["pagadas"] == 1
+    assert estadisticas["progreso"] == 1.0
+    tipos = [evento.tipo for evento in bus.vaciar()]
+    assert "confirmacion_pendiente" not in tipos
+    assert repo.obtener_ejecucion(ejecucion.id).estado == "finalizada"
 
 
 def test_confirma_por_boton_sin_enter(rutas_app):

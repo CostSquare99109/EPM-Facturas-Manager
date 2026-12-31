@@ -1,9 +1,7 @@
 import pytest
-from openpyxl import Workbook
 
 from app.config import Configuracion, RutasApp
 from app.core.eventos import Evento
-from app.models.importacion import FilaValidada
 from app.services.repositorio import Repositorio
 from app.utils.tiempo import ahora_iso
 
@@ -25,12 +23,22 @@ def _crear_contexto(base):
     repositorio = Repositorio(rutas.base_datos)
     configuracion = Configuracion().validar()
     filas = [
-        FilaValidada(2, "1234567", "3001112233", "1234567", "573001112233"),
-        FilaValidada(3, "7654321", "3001112244", "7654321", "573001112244"),
+        {
+            "numero_fila": 1,
+            "contrato": "1234567",
+            "telefono": "573001112233",
+            "propietario": "Ana Pérez",
+            "inquilino": "Luis Gómez",
+        },
+        {
+            "numero_fila": 2,
+            "contrato": "7654321",
+            "telefono": "573001112244",
+            "propietario": "Marta Ruiz",
+            "inquilino": "Pedro Díaz",
+        },
     ]
-    ejecucion = repositorio.crear_ejecucion(
-        "clientes.xlsx", "Clientes", "A", "B", configuracion.mensaje, filas
-    )
+    ejecucion = repositorio.crear_ejecucion(configuracion.mensaje, filas)
     clientes = repositorio.listar_clientes(ejecucion.id)
     repositorio.actualizar_cliente(
         clientes[0].id,
@@ -59,7 +67,7 @@ def test_ventana_principal_recorre_las_siete_secciones(tmp_path):
     assert [clave for clave, _, _ in SECCIONES] == [
         "dashboard",
         "clientes",
-        "importar",
+        "clientes_manual",
         "automatizacion",
         "whatsapp",
         "historial",
@@ -123,27 +131,43 @@ def test_pagina_automatizacion_muestra_confirmacion_pendiente(tmp_path):
         ventana.destroy()
 
 
-def test_pagina_importar_analiza_excel_y_habilita_importacion(tmp_path):
+def test_pagina_clientes_manual_agrega_y_crea_ejecucion(tmp_path):
     _requerir_entorno_grafico()
-    contexto, _ = _crear_contexto(tmp_path / "datos")
-    ruta_excel = tmp_path / "clientes_prueba.xlsx"
-    libro = Workbook()
-    hoja = libro.active
-    hoja.title = "Clientes"
-    hoja.append(["Contrato", "Teléfono"])
-    hoja.append([1234567, "3001112233"])
-    libro.save(ruta_excel)
+    from app.interface.contexto import ContextoApp
+
+    rutas = RutasApp(tmp_path / "datos2")
+    repositorio = Repositorio(rutas.base_datos)
+    configuracion = Configuracion().validar()
+    contexto = ContextoApp(rutas, repositorio, configuracion)
     ventana = _crear_ventana(contexto)
     try:
-        ventana._ir_a("importar")
+        ventana._ir_a("clientes_manual")
         ventana.update()
-        pagina = ventana._paginas["importar"]
-        assert pagina._cargar_archivo(str(ruta_excel)) is True
-        pagina._analizar()
+        pagina = ventana._paginas["clientes_manual"]
+        pagina._entrada_contrato.insert(0, "1234567")
+        pagina._entrada_propietario.insert(0, "Ana Pérez")
+        pagina._entrada_inquilino.insert(0, "Luis Gómez")
+        pagina._entrada_telefono.insert(0, "3001112233")
+        pagina._agregar_o_editar()
         ventana.update()
-        assert pagina._analisis is not None
-        assert pagina._boton_importar.cget("state") == "normal"
-        assert "1 filas válidas" in pagina._resumen.cget("text")
+        assert len(pagina._filas) == 1
+        assert pagina._filas[0]["contrato"] == "1234567"
+        assert pagina._filas[0]["telefono"] == "573001112233"
+        pagina._entrada_contrato.insert(0, "7654321")
+        pagina._entrada_propietario.insert(0, "Marta Ruiz")
+        pagina._entrada_inquilino.insert(0, "Pedro Díaz")
+        pagina._entrada_telefono.insert(0, "3001112244")
+        pagina._agregar_o_editar()
+        ventana.update()
+        assert len(pagina._filas) == 2
+        assert pagina._boton_crear.cget("state") == "normal"
+        pagina._crear_ejecucion()
+        ventana.update()
+        ejecucion = repositorio.ultima_ejecucion()
+        assert ejecucion is not None
+        assert len(repositorio.listar_clientes(ejecucion.id)) == 2
+        assert contexto.ejecucion_id == ejecucion.id
+        assert pagina._filas == []
     finally:
         ventana.destroy()
 

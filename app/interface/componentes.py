@@ -41,9 +41,12 @@ COLORES_ESTADO = {
     "preparando_whatsapp": COLOR_INFO,
     "esperando_confirmacion": COLOR_AVISO,
     "confirmado_manualmente": COLOR_EXITO,
+    "factura_pagada": "#1f5f9e",
     "omitido": "#6b7280",
     "fallido": COLOR_ERROR,
 }
+
+COLOR_PRECIO_ROJO = "#c62828"
 
 
 def fuente(tamano=13, peso="normal"):

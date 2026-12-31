@@ -13,8 +13,19 @@ COLUMNAS_ACTUALIZABLES = {
     "ruta_imagen",
     "hash_pdf",
     "error",
+    "retrasos",
+    "precio",
+    "precio_en_rojo",
     "confirmado_manualmente",
     "fecha_confirmacion",
+}
+
+COLUMNAS_CLIENTE_110 = {
+    "propietario": "TEXT NOT NULL DEFAULT ''",
+    "inquilino": "TEXT NOT NULL DEFAULT ''",
+    "retrasos": "INTEGER NOT NULL DEFAULT 0",
+    "precio": "TEXT",
+    "precio_en_rojo": "INTEGER NOT NULL DEFAULT 0",
 }
 
 
@@ -47,10 +58,10 @@ class Repositorio:
                 CREATE TABLE IF NOT EXISTS ejecuciones (
                     id INTEGER PRIMARY KEY AUTOINCREMENT,
                     creada_en TEXT NOT NULL,
-                    archivo_origen TEXT NOT NULL,
-                    hoja TEXT NOT NULL,
-                    columna_contrato TEXT NOT NULL,
-                    columna_telefono TEXT NOT NULL,
+                    archivo_origen TEXT NOT NULL DEFAULT '',
+                    hoja TEXT NOT NULL DEFAULT '',
+                    columna_contrato TEXT NOT NULL DEFAULT '',
+                    columna_telefono TEXT NOT NULL DEFAULT '',
                     mensaje TEXT NOT NULL,
                     estado TEXT NOT NULL DEFAULT 'en_curso',
                     finalizada_en TEXT
@@ -61,11 +72,16 @@ class Repositorio:
                     fila_excel INTEGER NOT NULL,
                     contrato TEXT NOT NULL,
                     telefono TEXT NOT NULL,
+                    propietario TEXT NOT NULL DEFAULT '',
+                    inquilino TEXT NOT NULL DEFAULT '',
                     estado TEXT NOT NULL DEFAULT 'pendiente',
                     ruta_pdf TEXT,
                     ruta_imagen TEXT,
                     hash_pdf TEXT,
                     error TEXT,
+                    retrasos INTEGER NOT NULL DEFAULT 0,
+                    precio TEXT,
+                    precio_en_rojo INTEGER NOT NULL DEFAULT 0,
                     confirmado_manualmente INTEGER NOT NULL DEFAULT 0,
                     fecha_confirmacion TEXT,
                     fecha_actualizacion TEXT,
@@ -84,8 +100,28 @@ class Repositorio:
                 CREATE INDEX IF NOT EXISTS idx_eventos_ejecucion ON eventos(ejecucion_id);
                 """
             )
+            self._migrar_clientes(conexion)
+            self._migrar_ejecuciones(conexion)
 
-    def crear_ejecucion(self, archivo_origen, hoja, columna_contrato, columna_telefono, mensaje, filas):
+    def _columnas_existentes(self, conexion, tabla):
+        filas = conexion.execute(f"PRAGMA table_info({tabla})").fetchall()
+        return {fila["name"] for fila in filas}
+
+    def _migrar_clientes(self, conexion):
+        existentes = self._columnas_existentes(conexion, "clientes")
+        for nombre, definicion in COLUMNAS_CLIENTE_110.items():
+            if nombre not in existentes:
+                conexion.execute(f"ALTER TABLE clientes ADD COLUMN {nombre} {definicion}")
+
+    def _migrar_ejecuciones(self, conexion):
+        existentes = self._columnas_existentes(conexion, "ejecuciones")
+        for nombre in ("archivo_origen", "hoja", "columna_contrato", "columna_telefono"):
+            if nombre not in existentes:
+                conexion.execute(
+                    f"ALTER TABLE ejecuciones ADD COLUMN {nombre} TEXT NOT NULL DEFAULT ''"
+                )
+
+    def crear_ejecucion(self, mensaje, filas):
         if not filas:
             raise ValueError("No hay clientes válidos para crear la ejecución")
         momento = ahora_iso()
@@ -94,22 +130,26 @@ class Repositorio:
                 """
                 INSERT INTO ejecuciones
                 (creada_en, archivo_origen, hoja, columna_contrato, columna_telefono, mensaje, estado)
-                VALUES (?, ?, ?, ?, ?, ?, 'en_curso')
+                VALUES (?, '', '', '', '', ?, 'en_curso')
                 """,
-                (momento, str(archivo_origen), str(hoja), str(columna_contrato), str(columna_telefono), mensaje),
+                (momento, mensaje),
             )
             ejecucion_id = cursor.lastrowid
             for fila in filas:
                 contrato = fila.contrato if hasattr(fila, "contrato") else fila["contrato"]
                 telefono = fila.telefono if hasattr(fila, "telefono") else fila["telefono"]
                 numero_fila = fila.numero_fila if hasattr(fila, "numero_fila") else fila["numero_fila"]
+                propietario = (
+                    fila.propietario if hasattr(fila, "propietario") else fila.get("propietario", "")
+                )
+                inquilino = fila.inquilino if hasattr(fila, "inquilino") else fila.get("inquilino", "")
                 conexion.execute(
                     """
                     INSERT INTO clientes
-                    (ejecucion_id, fila_excel, contrato, telefono, estado, fecha_actualizacion)
-                    VALUES (?, ?, ?, ?, 'pendiente', ?)
+                    (ejecucion_id, fila_excel, contrato, telefono, propietario, inquilino, estado, fecha_actualizacion)
+                    VALUES (?, ?, ?, ?, ?, ?, 'pendiente', ?)
                     """,
-                    (ejecucion_id, int(numero_fila), contrato, telefono, momento),
+                    (ejecucion_id, int(numero_fila), contrato, telefono, str(propietario or ""), str(inquilino or ""), momento),
                 )
             conexion.execute(
                 "INSERT INTO eventos (ejecucion_id, tipo, mensaje, creado_en) VALUES (?, ?, ?, ?)",
@@ -145,7 +185,9 @@ class Repositorio:
                     (SELECT COUNT(*) FROM clientes c WHERE c.ejecucion_id = e.id
                         AND c.estado = 'fallido') AS errores,
                     (SELECT COUNT(*) FROM clientes c WHERE c.ejecucion_id = e.id
-                        AND c.estado = 'omitido') AS omitidos
+                        AND c.estado = 'omitido') AS omitidos,
+                    (SELECT COUNT(*) FROM clientes c WHERE c.ejecucion_id = e.id
+                        AND c.estado = 'factura_pagada') AS pagadas
                 FROM ejecuciones e ORDER BY e.id DESC LIMIT ?
                 """,
                 (int(limite),),
@@ -177,6 +219,10 @@ class Repositorio:
                 valor = valor.value
             if clave == "confirmado_manualmente":
                 valor = 1 if valor else 0
+            if clave == "precio_en_rojo":
+                valor = 1 if valor else 0
+            if clave == "retrasos":
+                valor = int(valor)
             datos[clave] = valor
         datos["fecha_actualizacion"] = ahora_iso()
         asignaciones = ", ".join(f"{clave} = ?" for clave in datos)
@@ -228,7 +274,12 @@ class Repositorio:
         en_curso = sum(por_estado.get(estado.value, 0) for estado in ESTADOS_EN_CURSO)
         omitidos = por_estado.get(EstadoProcesamiento.OMITIDO.value, 0)
         errores = por_estado.get(EstadoProcesamiento.FALLIDO.value, 0)
-        procesados = por_estado.get(EstadoProcesamiento.CONFIRMADO_MANUALMENTE.value, 0) + omitidos
+        pagadas = por_estado.get(EstadoProcesamiento.FACTURA_PAGADA.value, 0)
+        procesados = (
+            por_estado.get(EstadoProcesamiento.CONFIRMADO_MANUALMENTE.value, 0)
+            + omitidos
+            + pagadas
+        )
         finalizados = procesados + errores
         progreso = (finalizados / total) if total else 0.0
         return {
@@ -239,6 +290,7 @@ class Repositorio:
             "descargadas": descargadas,
             "imagenes": imagenes,
             "confirmados": confirmados,
+            "pagadas": pagadas,
             "errores": errores,
             "omitidos": omitidos,
             "finalizados": finalizados,

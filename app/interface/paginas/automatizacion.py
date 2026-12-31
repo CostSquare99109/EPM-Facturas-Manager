@@ -1,7 +1,6 @@
 import threading
 from contextlib import suppress
 from datetime import datetime
-from pathlib import Path
 from tkinter import messagebox
 
 import customtkinter as ctk
@@ -14,6 +13,7 @@ from app.interface.componentes import (
     COLOR_AVISO,
     COLOR_ERROR,
     COLOR_EXITO,
+    COLOR_PRECIO_ROJO,
     COLOR_TEXTO,
     COLOR_TEXTO_SUAVE,
     agregar_registro,
@@ -74,12 +74,14 @@ class PaginaAutomatizacion(PaginaBase):
         ).grid(row=0, column=0, sticky="w", padx=16, pady=(10, 4))
         datos = ctk.CTkFrame(panel_cliente, fg_color="transparent")
         datos.grid(row=1, column=0, sticky="ew", padx=16)
-        for columna in range(4):
+        for columna in range(6):
             datos.grid_columnconfigure(columna, weight=1)
         self._cliente_contrato = self._crear_bloque_dato(datos, 0, "Contrato")
         self._cliente_telefono = self._crear_bloque_dato(datos, 1, "Teléfono")
-        self._cliente_estado = self._crear_bloque_dato(datos, 2, "Estado")
-        self._cliente_confirmacion = self._crear_bloque_dato(datos, 3, "Confirmación manual")
+        self._cliente_retrasos = self._crear_bloque_dato(datos, 2, "Retrasos")
+        self._cliente_precio = self._crear_bloque_dato(datos, 3, "Precio")
+        self._cliente_estado = self._crear_bloque_dato(datos, 4, "Estado")
+        self._cliente_confirmacion = self._crear_bloque_dato(datos, 5, "Confirmación manual")
         self._aviso_confirmacion = ctk.CTkLabel(
             panel_cliente,
             text="",
@@ -204,16 +206,13 @@ class PaginaAutomatizacion(PaginaBase):
     def _actualizar_resumen(self):
         ejecucion = self.contexto.ejecucion_actual()
         if ejecucion is None:
-            self._label_ejecucion.configure(text="No hay una ejecución seleccionada. Importe un Excel para comenzar.")
+            self._label_ejecucion.configure(text="No hay una ejecución seleccionada. Registre clientes para comenzar.")
             self._label_estado_ejecucion.configure(text="")
             self._barra_progreso.set(0)
             self._label_contadores.configure(text="")
             return
         estadisticas = self.contexto.repositorio.estadisticas(ejecucion.id)
-        archivo = Path(ejecucion.archivo_origen).name
-        self._label_ejecucion.configure(
-            text=f"Ejecución #{ejecucion.id} · {archivo} · Hoja: {ejecucion.hoja}"
-        )
+        self._label_ejecucion.configure(text=f"Ejecución #{ejecucion.id}")
         self._label_estado_ejecucion.configure(
             text="Estado: " + etiqueta_ejecucion(ejecucion.estado),
             text_color=color_ejecucion(ejecucion.estado),
@@ -222,6 +221,7 @@ class PaginaAutomatizacion(PaginaBase):
         self._label_contadores.configure(
             text=(
                 f"Total: {estadisticas['total']} · Confirmados manualmente: {estadisticas['confirmados']} · "
+                f"Facturas pagadas: {estadisticas['pagadas']} · "
                 f"Pendientes: {estadisticas['pendientes']} · En proceso: {estadisticas['en_curso']} · "
                 f"Fallidos: {estadisticas['errores']} · Omitidos: {estadisticas['omitidos']} · "
                 f"PDF: {estadisticas['descargadas']} · JPG: {estadisticas['imagenes']}"
@@ -233,6 +233,8 @@ class PaginaAutomatizacion(PaginaBase):
             for etiqueta in (
                 self._cliente_contrato,
                 self._cliente_telefono,
+                self._cliente_retrasos,
+                self._cliente_precio,
                 self._cliente_estado,
                 self._cliente_confirmacion,
             ):
@@ -243,6 +245,19 @@ class PaginaAutomatizacion(PaginaBase):
             self._cliente_telefono.configure(
                 text=formatear_telefono(datos.get("telefono") or ""), text_color=COLOR_TEXTO
             )
+            retrasos = datos.get("retrasos") or 0
+            self._cliente_retrasos.configure(
+                text=str(retrasos),
+                text_color=COLOR_ERROR if retrasos > 0 else COLOR_TEXTO,
+            )
+            precio = datos.get("precio") or ""
+            if precio:
+                self._cliente_precio.configure(
+                    text=precio,
+                    text_color=COLOR_PRECIO_ROJO if datos.get("precio_en_rojo") else COLOR_TEXTO,
+                )
+            else:
+                self._cliente_precio.configure(text="—", text_color=COLOR_TEXTO_SUAVE)
             estado = datos.get("estado", "")
             self._cliente_estado.configure(text=etiqueta_estado(estado), text_color=color_estado(estado))
             if datos.get("confirmado_manualmente"):
@@ -299,7 +314,7 @@ class PaginaAutomatizacion(PaginaBase):
             return
         ejecucion = self.contexto.ejecucion_actual()
         if ejecucion is None:
-            messagebox.showwarning("Sin ejecución", "Seleccione o importe una ejecución primero.")
+            messagebox.showwarning("Sin ejecución", "Seleccione o cree una ejecución primero.")
             return
         try:
             self.contexto.configuracion.validar()
@@ -320,6 +335,7 @@ class PaginaAutomatizacion(PaginaBase):
             f"Se procesarán {len(pendientes)} clientes pendientes de la ejecución #{ejecucion.id}.\n\n"
             "Se abrirán dos ventanas de Chromium: EPM y WhatsApp Web.\n"
             "- Inicie sesión manualmente en ambas si se solicita (WhatsApp puede pedir código QR).\n"
+            "- En la ventana de EPM elija el tipo de consulta 'Facturas Inscritas' cuando se solicite.\n"
             "- La aplicación consultará cada contrato y preparará el chat con la imagen JPG y el mensaje.\n"
             "- Usted deberá revisar la vista previa y enviar el mensaje manualmente en WhatsApp.\n"
             "- La aplicación registrará la confirmación cuando detecte Enter en WhatsApp o cuando use el botón "

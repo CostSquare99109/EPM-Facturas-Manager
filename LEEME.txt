@@ -1,4 +1,4 @@
-EPM Facturas Manager 1.0.0 - Paquete portable para Windows 10/11 (x64)
+EPM Facturas Manager 1.1.0 - Paquete portable para Windows 10/11 (x64)
 ======================================================================
 
 Contenido
@@ -15,15 +15,23 @@ Inicio rapido
    desde dentro del ZIP ni en una carpeta de solo lectura.
 2. Abra EPMFacturas.exe.
 3. En Configuracion revise el mensaje de WhatsApp, las URLs y los tiempos.
-4. En Importar Excel seleccione su archivo, la hoja y las columnas de
-   contrato y telefono; revise la vista previa e importe. La importacion
-   se habilita cuando todas las filas son validas.
+4. En "Clientes (alta manual)" registre cada cliente: numero de contrato
+   (EPM), nombre del propietario, nombre del inquilino y numero de telefono
+   del inquilino. Propietario e inquilino se usan en el mensaje. Al terminar
+   pulse "Iniciar jornada".
 5. En Automatizacion pulse Iniciar. Se abriran dos ventanas del navegador
    (Chromium incluido por defecto):
-   - EPM: inicie sesion manualmente cuando el portal lo solicite.
+   - EPM: inicie sesion manualmente cuando el portal lo solicite y elija el
+     tipo de consulta "Facturas Inscritas" cuando aparezca el formulario de
+     Historicos Factura.
    - WhatsApp Web: escanee el codigo QR si no tiene sesion iniciada.
-6. La aplicacion consulta EPM, descarga el PDF, convierte la segunda pagina
-   a JPG y prepara el mensaje con la imagen en WhatsApp Web.
+6. La aplicacion consulta cada contrato en Historicos Factura. Si la factura
+   mas reciente aparece pagada, omite al cliente (estado "Factura Pagada")
+   sin descargar ni enviar nada. En caso contrario cuenta los retrasos,
+   descarga el PDF, convierte la segunda pagina a JPG, lee el valor a pagar
+   (se muestra en rojo si el PDF lo muestra en rojo) y prepara el mensaje con
+   la imagen en WhatsApp Web. Los retrasos y el precio se muestran solo en la
+   aplicacion; nunca se envian en el mensaje.
 7. Revise el mensaje en WhatsApp Web y pulse Enter o el boton Enviar de
    WhatsApp. La aplicacion detecta el Enter o el boton "Confirmar envio
    manual" de su interfaz para registrar la confirmacion humana.

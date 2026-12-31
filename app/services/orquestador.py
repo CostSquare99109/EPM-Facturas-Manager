@@ -86,12 +86,17 @@ class Orquestador:
             "fila_excel": cliente.fila_excel,
             "contrato": cliente.contrato,
             "telefono": cliente.telefono,
+            "propietario": cliente.propietario,
+            "inquilino": cliente.inquilino,
             "estado": cliente.estado.value,
             "etiqueta_estado": cliente.etiqueta_estado,
             "ruta_pdf": cliente.ruta_pdf,
             "ruta_imagen": cliente.ruta_imagen,
             "hash_pdf": cliente.hash_pdf,
             "error": cliente.error,
+            "retrasos": cliente.retrasos,
+            "precio": cliente.precio,
+            "precio_en_rojo": cliente.precio_en_rojo,
             "confirmado_manualmente": cliente.confirmado_manualmente,
             "fecha_confirmacion": cliente.fecha_confirmacion,
             "fecha_actualizacion": cliente.fecha_actualizacion,
@@ -197,9 +202,28 @@ class Orquestador:
             informacion = epm.consultar_y_descargar(cliente.contrato, control=self.control)
             self._actualizar_cliente(cliente, EstadoProcesamiento.DESCARGANDO)
             self._verificar_detencion()
+            if isinstance(informacion, dict) and informacion.get("pagada"):
+                retrasos = int(informacion.get("retrasos") or 0)
+                self._actualizar_cliente(
+                    cliente,
+                    EstadoProcesamiento.FACTURA_PAGADA,
+                    retrasos=retrasos,
+                    error=None,
+                )
+                texto = (
+                    "La factura del contrato "
+                    + enmascarar_contrato(cliente.contrato)
+                    + " aparece pagada en el portal EPM. No se descargó ni se preparó mensaje."
+                )
+                self._log(texto)
+                self.repositorio.registrar_evento(
+                    self.ejecucion_id, "factura_pagada", texto, cliente.id
+                )
+                return "continuar", ""
             datos = informacion.get("datos") if isinstance(informacion, dict) else None
             if not datos:
                 raise ErrorDescarga("EPM no entregó los datos del PDF")
+            retrasos = int(informacion.get("retrasos") or 0)
             carpeta = self._carpeta_cliente(cliente)
             ruta_pdf = carpeta / f"contrato_{cliente.contrato}.pdf"
             guardar_bytes(datos, ruta_pdf)
@@ -209,6 +233,7 @@ class Orquestador:
                 EstadoProcesamiento.PROCESANDO_PDF,
                 ruta_pdf=str(ruta_pdf),
                 hash_pdf=hash_pdf,
+                retrasos=retrasos,
             )
             self._verificar_detencion()
             ruta_jpg = carpeta / f"contrato_{cliente.contrato}_pagina2.jpg"
@@ -218,10 +243,21 @@ class Orquestador:
                 + enmascarar_contrato(cliente.contrato)
                 + f" ({metricas.get('ancho')}x{metricas.get('alto')} px)."
             )
-            self._actualizar_cliente(cliente, ruta_imagen=str(ruta_jpg))
+            self._actualizar_cliente(
+                cliente,
+                ruta_imagen=str(ruta_jpg),
+                precio=metricas.get("precio"),
+                precio_en_rojo=bool(metricas.get("precio_en_rojo")),
+            )
             self._verificar_detencion()
             self._actualizar_cliente(cliente, EstadoProcesamiento.PREPARANDO_WHATSAPP)
-            mensaje = formatear_mensaje(self.configuracion.mensaje, cliente.contrato, cliente.telefono)
+            mensaje = formatear_mensaje(
+                self.configuracion.mensaje,
+                cliente.contrato,
+                cliente.telefono,
+                cliente.propietario,
+                cliente.inquilino,
+            )
             whatsapp.preparar_mensaje(cliente.telefono, ruta_jpg, mensaje, control=self.control)
             self._verificar_detencion()
             cliente = self._actualizar_cliente(cliente, EstadoProcesamiento.ESPERANDO_CONFIRMACION)

@@ -179,8 +179,13 @@ class PaginaWhatsApp(PaginaBase):
         clientes = self.contexto.repositorio.listar_clientes(ejecucion_id)
         etiquetas = []
         for cliente in clientes:
-            etiqueta = f"Fila {cliente.fila_excel} · contrato {cliente.contrato}"
-            self._opciones[etiqueta] = (cliente.contrato, cliente.telefono)
+            etiqueta = f"Contrato {cliente.contrato} · {cliente.inquilino or 'sin inquilino'}"
+            self._opciones[etiqueta] = (
+                cliente.contrato,
+                cliente.telefono,
+                cliente.propietario,
+                cliente.inquilino,
+            )
             etiquetas.append(etiqueta)
         if not etiquetas:
             etiquetas = ["Sin clientes"]
@@ -193,9 +198,13 @@ class PaginaWhatsApp(PaginaBase):
 
     def _actualizar_mensaje(self):
         etiqueta = self._menu_cliente.get()
-        contrato, telefono = self._opciones.get(etiqueta, ("1234567", "573001112233"))
+        contrato, telefono, propietario, inquilino = self._opciones.get(
+            etiqueta, ("1234567", "573001112233", "Propietario de ejemplo", "Inquilino de ejemplo")
+        )
         try:
-            mensaje = formatear_mensaje(self.contexto.configuracion.mensaje, contrato, telefono)
+            mensaje = formatear_mensaje(
+                self.contexto.configuracion.mensaje, contrato, telefono, propietario, inquilino
+            )
         except ErrorConfiguracion as exc:
             mensaje = "No se puede generar la vista previa: " + str(exc)
         self._texto_mensaje.configure(state="normal")

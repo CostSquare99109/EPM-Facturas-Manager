@@ -7,7 +7,6 @@ from app.arranque import (
     elegir_ejecucion_inicial,
     preparar_aplicacion,
 )
-from app.models.importacion import FilaValidada
 
 
 @pytest.fixture(autouse=True)
@@ -49,12 +48,10 @@ def test_recuperar_ejecucion_interrumpida(tmp_path):
     base = tmp_path / "datos"
     primera = preparar_aplicacion(base)
     filas = [
-        FilaValidada(2, "1234567", "3001112233", "1234567", "573001112233"),
-        FilaValidada(3, "7654321", "3001112244", "7654321", "573001112244"),
+        {"numero_fila": 1, "contrato": "1234567", "telefono": "573001112233", "propietario": "Ana", "inquilino": "Luis"},
+        {"numero_fila": 2, "contrato": "7654321", "telefono": "573001112244", "propietario": "Marta", "inquilino": "Pedro"},
     ]
-    ejecucion = primera.repositorio.crear_ejecucion(
-        str(tmp_path / "clientes.xlsx"), "Clientes", "A", "B", "Hola", filas
-    )
+    ejecucion = primera.repositorio.crear_ejecucion("Hola", filas)
     clientes = primera.repositorio.listar_clientes(ejecucion.id)
     primera.repositorio.actualizar_cliente(clientes[0].id, estado="esperando_confirmacion")
     segunda = preparar_aplicacion(base)
@@ -70,10 +67,8 @@ def test_recuperar_ejecucion_interrumpida(tmp_path):
 def test_elegir_ultima_ejecucion_sin_recuperacion(tmp_path):
     aplicacion = preparar_aplicacion(tmp_path / "datos")
     assert elegir_ejecucion_inicial(aplicacion) is None
-    fila = FilaValidada(2, "1234567", "3001112233", "1234567", "573001112233")
-    ejecucion = aplicacion.repositorio.crear_ejecucion(
-        "clientes.xlsx", "Clientes", "A", "B", "Hola", [fila]
-    )
+    fila = {"numero_fila": 1, "contrato": "1234567", "telefono": "573001112233", "propietario": "Ana", "inquilino": "Luis"}
+    ejecucion = aplicacion.repositorio.crear_ejecucion("Hola", [fila])
     assert elegir_ejecucion_inicial(aplicacion) == ejecucion.id
 
 

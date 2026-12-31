@@ -16,7 +16,12 @@ from app.config import (
 def test_configuracion_por_defecto_valida():
     configuracion = Configuracion().validar()
     assert configuracion.url_epm_facturas.startswith("https://aplicaciones.epm.com.co/facturaweb/")
+    assert configuracion.url_epm_facturas.endswith("historico-factura")
     assert configuracion.canal_navegador == "chromium"
+    assert "Karelis Roa" in configuracion.mensaje
+    assert "{inquilino}" in configuracion.mensaje
+    assert "{mes_actual}" in configuracion.mensaje
+    assert "{mes_pasado}" in configuracion.mensaje
 
 
 def test_guardar_y_cargar_configuracion(tmp_path):
@@ -59,6 +64,30 @@ def test_mensaje_rechaza_campos_desconocidos():
 
 def test_formatear_mensaje():
     assert formatear_mensaje("Contrato {contrato}", "123", "573001112233") == "Contrato 123"
+
+
+def test_formatear_mensaje_campos_nuevos():
+    texto = formatear_mensaje(
+        "{inquilino} del contrato {contrato} de {propietario} en {mes_actual} "
+        "(consumo {mes_pasado})",
+        "123",
+        "573001112233",
+        "Ana Pérez",
+        "Luis Gómez",
+    )
+    assert "Luis Gómez" in texto
+    assert "Ana Pérez" in texto
+    assert "123" in texto
+    assert "enero" in texto or "febrero" in texto or "marzo" in texto or "abril" in texto \
+        or "mayo" in texto or "junio" in texto or "julio" in texto or "agosto" in texto \
+        or "septiembre" in texto or "octubre" in texto or "noviembre" in texto or "diciembre" in texto
+
+
+def test_formatear_mensaje_meses_en_espanol():
+    from app.config import MESES_ES, _mes_actual, _mes_pasado
+
+    assert _mes_actual() in MESES_ES
+    assert _mes_pasado() in MESES_ES
 
 
 def test_enmascarar_y_sanitizar():

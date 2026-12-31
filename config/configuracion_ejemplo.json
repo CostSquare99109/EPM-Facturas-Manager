@@ -1,7 +1,7 @@
 {
-  "mensaje": "Hola, te compartimos la factura de EPM del contrato {contrato}.",
+  "mensaje": "Estimado {inquilino}\nAdjunto la factura correspondiente a los servicios públicos del mes de {mes_actual} (Consumo de {mes_pasado})\nAgradezco su pago oportuno\nATT: Karelis Roa",
   "url_epm_inicio": "https://aplicaciones.epm.com.co/facturaweb/",
-  "url_epm_facturas": "https://aplicaciones.epm.com.co/facturaweb/#/facturas/pagar-servicios-publicos",
+  "url_epm_facturas": "https://aplicaciones.epm.com.co/facturaweb/#/panelUsuario/historico-factura",
   "url_whatsapp": "https://web.whatsapp.com",
   "canal_navegador": "chromium",
   "dpi_imagen": 150,

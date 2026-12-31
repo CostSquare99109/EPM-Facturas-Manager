@@ -33,12 +33,11 @@ app/services/orquestador.py             Flujo por cliente
 | `app/core/control.py` | `ControlEjecucion` con eventos de hilo para pausa, detención, omisión y confirmación. |
 | `app/config.py` | `Configuracion` validada, `RutasApp`, carga y guardado de JSON, enmascarado y sanitización. |
 | `app/utils/normalizacion.py` | Normalización de contratos y teléfonos colombianos. |
-| `app/models/` | Dataclasses `Cliente`, `Ejecucion`, `FilaValidada` y resultados de importación. |
-| `app/services/excel_import.py` | Lectura de `.xlsx` y `.xlsm`, hojas, encabezados, validación y detección de duplicados. |
-| `app/services/repositorio.py` | Esquema SQLite, operaciones CRUD, eventos, estadísticas y recuperación. |
-| `app/services/pdf_service.py` | Validación del PDF, hash, conversión de la segunda página a JPG y verificación de la imagen. |
+| `app/models/` | Dataclasses `Cliente` (con propietario, inquilino, retrasos, precio y color) y `Ejecucion`. |
+| `app/services/repositorio.py` | Esquema SQLite con migración compatible, operaciones CRUD, eventos, estadísticas y recuperación. |
+| `app/services/pdf_service.py` | Validación del PDF, hash, conversión de la segunda página a JPG, verificación de la imagen y lectura del "Valor a pagar" con detección de color. |
 | `app/services/navegador.py` | Carga perezosa de Playwright, opciones de contexto y `SesionNavegadores`. |
-| `app/services/epm.py` | Automatización de Factura Web: sesión, consulta, tarjetas y descarga por tres vías. |
+| `app/services/epm.py` | Automatización de Históricos Factura: sesión, selección del tipo de consulta, selección del contrato, consulta, análisis de "Pagado en" y descarga del PDF por tres vías. |
 | `app/services/whatsapp.py` | Apertura del chat, adjunto de imagen, texto, detector de Enter y confirmación. |
 | `app/services/orquestador.py` | Recorrido de clientes, transición de estados, eventos y cierre de jornada. |
 | `app/interface/` | Ventana principal, siete páginas, componentes visuales y contexto compartido. |
@@ -59,12 +58,13 @@ La confirmación por botón solo es válida durante la espera activa: `confirmar
 1. La UI valida que exista una ejecución con clientes pendientes y pide confirmación.
 2. El hilo de trabajo instancia `Orquestador` y ejecuta.
 3. El orquestador inicia `SesionNavegadores` con dos contextos persistentes (`perfiles/epm` y `perfiles/whatsapp`) y descargas en `temporales/descargas_epm`.
-4. `AutomatizadorEPM.asegurar_acceso_facturas` abre el portal y espera la sesión manual. `AutomatizadorWhatsApp.abrir_y_esperar_sesion` abre WhatsApp Web y espera la sesión activa o el escaneo del QR.
+4. `AutomatizadorEPM.asegurar_acceso_facturas` abre Históricos Factura, espera la sesión manual y espera a que la persona elija el tipo de consulta "Facturas Inscritas" (detecta cuando el selector de factura tiene opciones). `AutomatizadorWhatsApp.abrir_y_esperar_sesion` abre WhatsApp Web y espera la sesión activa o el escaneo del QR.
 5. Por cada cliente pendiente:
-   - `consultando_epm`: consulta el contrato y descarga el PDF.
-   - `descargando`: valida los bytes del PDF y lo guarda en `facturas/ejecucion_XXXX/cliente_XXXXX/contrato_<contrato>.pdf`.
-   - `procesando_pdf`: convierte la segunda página a JPG con el DPI configurado.
-   - `preparando_whatsapp`: formatea el mensaje y prepara la vista previa con imagen en WhatsApp Web.
+   - `consultando_epm`: selecciona el contrato en "Seleccionar factura", pulsa Consultar y analiza la tabla: primera fila con texto en "Pagado en" → factura pagada; primera fila vacía → cuenta las filas vacías consecutivas como retrasos.
+   - Si la factura está paga: estado `factura_pagada`, sin PDF, sin JPG y sin mensaje; registra el evento `factura_pagada` y continúa.
+   - `descargando`: descarga el PDF de la factura más reciente desde la tabla, valida los bytes y lo guarda en `facturas/ejecucion_XXXX/cliente_XXXXX/contrato_<contrato>.pdf`; guarda los retrasos.
+   - `procesando_pdf`: convierte la segunda página a JPG con el DPI configurado y lee el "Valor a pagar" con su color (rojo o verde).
+   - `preparando_whatsapp`: formatea el mensaje con `{inquilino}`, `{propietario}`, `{mes_actual}` y `{mes_pasado}` y prepara la vista previa con imagen en WhatsApp Web.
    - `esperando_confirmacion`: publica el evento `confirmacion_pendiente` y espera.
    - Según el resultado: `confirmado_manualmente`, `omitido` o vuelta a `pendiente` si se detiene o hay error de sesión.
 6. Los errores propios del cliente lo dejan en `fallido` con el error sanitizado y la jornada continúa. Los errores de autenticación, de navegador o de ventana cerrada detienen la jornada con `error_sesion`.
@@ -96,8 +96,8 @@ La confirmación por botón solo es válida durante la espera activa: `confirmar
 
 ## Pruebas
 
-- **Unitarias** (`tests/test_*.py`): configuración, normalización, Excel, PDF, repositorio, orquestador con fábricas falsas que simulan EPM y WhatsApp, control, diagnóstico, arranque e interfaz (estas últimas se omiten sin `tkinter` o sin entorno gráfico).
+- **Unitarias** (`tests/test_*.py`): configuración (incluida la plantilla de mensaje y los meses), normalización, PDF con precio en rojo y verde, repositorio (incluida la migración desde el esquema 1.0.0), orquestador con fábricas falsas que simulan EPM (incluida la factura pagada) y WhatsApp, control, diagnóstico, arranque e interfaz (estas últimas se omiten sin `tkinter` o sin entorno gráfico).
 - **Integración** (`tests/integracion/`): Playwright real con Chromium headless. El portal EPM simulado se sirve desde un servidor HTTP local (sin interceptación de peticiones, para que Chromium no cancele las descargas) y WhatsApp Web usa rutas simuladas de Playwright. Se omiten si Playwright Python no está disponible.
-  - EPM: descarga de PDF y contrato sin facturas.
+  - EPM: descarga de PDF con retrasos, factura pagada sin descarga, varios conteos de retrasos y contrato sin selección posible.
   - WhatsApp: preparación y confirmación por Enter, preparación y confirmación por botón, omisión y detención.
-  - Orquestador completo con sesión de navegador real, dos clientes, confirmación por Enter en el primero y por botón en el segundo, verificación de archivos y eventos.
+  - Orquestador completo con sesión de navegador real, dos clientes, confirmación por Enter en el primero y por botón en el segundo, verificación de archivos, retrasos, precio y eventos; y otra jornada con un cliente pagado que se omite sin descargar.

@@ -1,18 +1,59 @@
 import re
 from dataclasses import dataclass
+from datetime import datetime
 
 
 class ErrorConfiguracion(ValueError):
     pass
 
 
-CAMPOS_MENSAJE_PERMITIDOS = {"contrato", "telefono"}
+CAMPOS_MENSAJE_PERMITIDOS = {
+    "contrato",
+    "telefono",
+    "propietario",
+    "inquilino",
+    "mes_actual",
+    "mes_pasado",
+}
 CANALES_NAVEGADOR = {"chromium": "Chromium incluido", "msedge": "Microsoft Edge", "chrome": "Google Chrome"}
 
+MESES_ES = [
+    "enero",
+    "febrero",
+    "marzo",
+    "abril",
+    "mayo",
+    "junio",
+    "julio",
+    "agosto",
+    "septiembre",
+    "octubre",
+    "noviembre",
+    "diciembre",
+]
 
-def formatear_mensaje(plantilla, contrato, telefono=None):
+
+def _mes_actual():
+    return MESES_ES[datetime.now().astimezone().month - 1]
+
+
+def _mes_pasado():
+    mes = datetime.now().astimezone().month - 1
+    if mes == 0:
+        mes = 12
+    return MESES_ES[mes - 1]
+
+
+def formatear_mensaje(plantilla, contrato, telefono=None, propietario=None, inquilino=None):
     validar_mensaje(plantilla)
-    valores = {"contrato": str(contrato), "telefono": str(telefono or "")}
+    valores = {
+        "contrato": str(contrato),
+        "telefono": str(telefono or ""),
+        "propietario": str(propietario or ""),
+        "inquilino": str(inquilino or ""),
+        "mes_actual": _mes_actual(),
+        "mes_pasado": _mes_pasado(),
+    }
     try:
         return plantilla.format(**valores)
     except (KeyError, IndexError, ValueError) as exc:
@@ -35,7 +76,9 @@ def validar_mensaje(plantilla):
             continue
         if campo not in CAMPOS_MENSAJE_PERMITIDOS:
             raise ErrorConfiguracion(
-                "Campo de mensaje no permitido: " + str(campo) + ". Use solo {contrato} y {telefono}"
+                "Campo de mensaje no permitido: " + str(campo)
+                + ". Use solo {contrato}, {telefono}, {propietario}, {inquilino}, "
+                "{mes_actual} o {mes_pasado}"
             )
         if especificacion or conversion:
             raise ErrorConfiguracion("El mensaje no admite formatos ni conversiones en los campos")
@@ -72,10 +115,16 @@ def _entero_en_rango(valor, nombre, minimo, maximo):
 
 @dataclass
 class Configuracion:
-    mensaje: str = "Hola, te compartimos la factura de EPM del contrato {contrato}."
+    mensaje: str = (
+        "Estimado {inquilino}\n"
+        "Adjunto la factura correspondiente a los servicios públicos del mes de "
+        "{mes_actual} (Consumo de {mes_pasado})\n"
+        "Agradezco su pago oportuno\n"
+        "ATT: Karelis Roa"
+    )
     url_epm_inicio: str = "https://aplicaciones.epm.com.co/facturaweb/"
     url_epm_facturas: str = (
-        "https://aplicaciones.epm.com.co/facturaweb/#/facturas/pagar-servicios-publicos"
+        "https://aplicaciones.epm.com.co/facturaweb/#/panelUsuario/historico-factura"
     )
     url_whatsapp: str = "https://web.whatsapp.com"
     canal_navegador: str = "chromium"
@@ -87,10 +136,6 @@ class Configuracion:
     tiempo_espera_resultado_epm: int = 30
     reintentos_epm: int = 2
     confirmar_con_enter: bool = True
-    ultimo_excel: str = ""
-    ultima_hoja: str = ""
-    ultima_columna_contrato: str = ""
-    ultima_columna_telefono: str = ""
 
     def validar(self):
         validar_mensaje(self.mensaje)
@@ -114,14 +159,6 @@ class Configuracion:
         )
         self.reintentos_epm = _entero_en_rango(self.reintentos_epm, "Reintentos EPM", 1, 5)
         self.confirmar_con_enter = bool(self.confirmar_con_enter)
-        for campo in (
-            "ultimo_excel",
-            "ultima_hoja",
-            "ultima_columna_contrato",
-            "ultima_columna_telefono",
-        ):
-            valor = getattr(self, campo)
-            setattr(self, campo, "" if valor is None else str(valor))
         return self
 
     def a_dict(self):
@@ -139,10 +176,6 @@ class Configuracion:
             "tiempo_espera_resultado_epm": self.tiempo_espera_resultado_epm,
             "reintentos_epm": self.reintentos_epm,
             "confirmar_con_enter": self.confirmar_con_enter,
-            "ultimo_excel": self.ultimo_excel,
-            "ultima_hoja": self.ultima_hoja,
-            "ultima_columna_contrato": self.ultima_columna_contrato,
-            "ultima_columna_telefono": self.ultima_columna_telefono,
         }
 
     @classmethod

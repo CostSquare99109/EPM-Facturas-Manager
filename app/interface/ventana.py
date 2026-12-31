@@ -23,16 +23,16 @@ from app.interface.componentes import (
 from app.interface.contexto import ContextoApp
 from app.interface.paginas.automatizacion import PaginaAutomatizacion
 from app.interface.paginas.clientes import PaginaClientes
+from app.interface.paginas.clientes_manual import PaginaClientesManual
 from app.interface.paginas.configuracion import PaginaConfiguracion
 from app.interface.paginas.dashboard import PaginaDashboard
 from app.interface.paginas.historial import PaginaHistorial
-from app.interface.paginas.importar_excel import PaginaImportar
 from app.interface.paginas.whatsapp import PaginaWhatsApp
 
 SECCIONES = [
     ("dashboard", "Panel general", PaginaDashboard),
     ("clientes", "Clientes", PaginaClientes),
-    ("importar", "Importar Excel", PaginaImportar),
+    ("clientes_manual", "Clientes (alta manual)", PaginaClientesManual),
     ("automatizacion", "Automatización EPM", PaginaAutomatizacion),
     ("whatsapp", "WhatsApp", PaginaWhatsApp),
     ("historial", "Historial", PaginaHistorial),
@@ -245,7 +245,7 @@ class VentanaPrincipal(ctk.CTk):
         ejecucion = self.contexto.ejecucion_actual()
         if ejecucion is None:
             self._label_lateral_ejecucion.configure(text="Sin ejecución")
-            self._label_lateral_estado.configure(text="Importe un Excel para iniciar.")
+            self._label_lateral_estado.configure(text="Registre clientes para iniciar.")
         else:
             self._label_lateral_ejecucion.configure(text=f"Ejecución #{ejecucion.id}")
             self._label_lateral_estado.configure(text=etiqueta_ejecucion(ejecucion.estado))

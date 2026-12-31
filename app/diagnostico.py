@@ -9,7 +9,6 @@ DEPENDENCIAS = [
     ("pymupdf", "pymupdf"),
     ("customtkinter", "customtkinter"),
     ("Pillow", "PIL"),
-    ("openpyxl", "openpyxl"),
 ]
 
 
@@ -100,35 +99,27 @@ def _verificar_pdf_y_jpg(carpeta):
     )
 
 
-def _verificar_excel(carpeta):
-    from openpyxl import Workbook
-
-    from app.services.excel_import import analizar_excel
-
-    ruta = Path(carpeta) / "diagnostico.xlsx"
-    libro = Workbook()
-    hoja = libro.active
-    hoja.title = "Clientes"
-    hoja.append(["Contrato", "Teléfono"])
-    hoja.append([1234567, "3001112233"])
-    hoja.append([7654321, "573001112244"])
-    libro.save(ruta)
-    resultado = analizar_excel(ruta, "Clientes", 1, 2)
-    if not resultado.puede_importar or len(resultado.validas) != 2:
-        raise ValueError("La lectura del Excel sintético no produjo dos filas válidas")
-    return f"{len(resultado.validas)} filas válidas leídas"
-
-
 def _verificar_repositorio(carpeta):
-    from app.models.importacion import FilaValidada
     from app.services.repositorio import Repositorio
 
     repositorio = Repositorio(Path(carpeta) / "diagnostico.db")
     filas = [
-        FilaValidada(2, "1234567", "3001112233", "1234567", "573001112233"),
-        FilaValidada(3, "7654321", "3001112244", "7654321", "573001112244"),
+        {
+            "numero_fila": 2,
+            "contrato": "1234567",
+            "telefono": "573001112233",
+            "propietario": "Ana Pérez",
+            "inquilino": "Luis Gómez",
+        },
+        {
+            "numero_fila": 3,
+            "contrato": "7654321",
+            "telefono": "573001112244",
+            "propietario": "Marta Ruiz",
+            "inquilino": "Pedro Díaz",
+        },
     ]
-    ejecucion = repositorio.crear_ejecucion("diagnostico.xlsx", "Clientes", "A", "B", "Hola", filas)
+    ejecucion = repositorio.crear_ejecucion("Hola", filas)
     clientes = repositorio.listar_clientes(ejecucion.id)
     if len(clientes) != 2:
         raise ValueError("No se recuperaron los clientes creados en SQLite")
@@ -169,7 +160,6 @@ def realizar_autodiagnostico(verificar_navegador=False, verificar_playwright=Tru
         )
     with tempfile.TemporaryDirectory(prefix="epm_diagnostico_") as carpeta:
         reporte.agregar("SQLite y repositorio", lambda: _verificar_repositorio(carpeta))
-        reporte.agregar("Excel", lambda: _verificar_excel(carpeta))
         reporte.agregar("PDF y JPG", lambda: _verificar_pdf_y_jpg(carpeta))
     if verificar_navegador:
         reporte.agregar("Navegador Chromium", _verificar_navegador)

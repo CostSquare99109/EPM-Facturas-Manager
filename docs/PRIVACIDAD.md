@@ -8,8 +8,8 @@ De forma predeterminada todo se guarda en `%LOCALAPPDATA%\EPMFacturas` del usuar
 
 | Ruta | Contenido |
 | --- | --- |
-| `datos.db` | Base SQLite con ejecuciones, clientes (contrato, teléfono, estado, confirmación, rutas de archivos, error) y eventos. Las estadísticas se calculan a partir de estas tablas. |
-| `config.json` | Mensaje de WhatsApp, URLs, canal de navegador, tiempos, DPI y referencia del último Excel utilizado (ruta, hoja y columnas seleccionadas). |
+| `datos.db` | Base SQLite con ejecuciones, clientes (contrato, teléfono, propietario, inquilino, estado, retrasos, precio, confirmación, rutas de archivos, error) y eventos. Las estadísticas se calculan a partir de estas tablas. |
+| `config.json` | Mensaje de WhatsApp, URLs, canal de navegador, tiempos y DPI. |
 | `perfiles\epm` | Perfil de Chromium con las cookies y el almacenamiento local del portal EPM. |
 | `perfiles\whatsapp` | Perfil de Chromium con la sesión de WhatsApp Web. |
 | `facturas\ejecucion_XXXX\cliente_XXXXX\` | PDF descargado y JPG de la segunda página de cada cliente procesado. |
@@ -37,16 +37,16 @@ Los mensajes de error y los eventos se sanitizan antes de guardarse o mostrarse.
 
 El registro de la aplicación (`logs\aplicacion.log`, rotativo de 1 MB con hasta 3 copias) contiene diagnósticos técnicos: marca de tiempo, nivel y trazas de excepciones de la interfaz, que pueden incluir rutas locales. No contiene credenciales. Los errores del procesamiento de cada cliente se guardan sanitizados en la base de datos.
 
-El Excel original no se copia a la carpeta de datos; solo se guardan la ruta, la hoja y las letras de las columnas seleccionadas junto con los clientes importados.
+Los datos de los clientes se capturan a mano en la aplicación y se guardan solo en la base local; no se lee ni se copia ningún archivo externo.
 
 ## Repositorio y control de versiones
 
-El repositorio debe ser privado. El archivo `.gitignore` excluye:
+El repositorio es público: nunca se suben datos reales. El archivo `.gitignore` excluye:
 
 - `datos/`, `facturas/`, `perfiles/`, `temporales/`, `logs/`;
 - bases SQLite (`*.db` y archivos auxiliares);
 - `config.json` y variantes corruptas;
-- archivos de Excel (`*.xlsx`, `*.xlsm`, `*.xls`), PDF, JPG y variables de entorno;
+- hojas de cálculo (`*.xlsx`, `*.xlsm`, `*.xls`), PDF, JPG y variables de entorno;
 - compilaciones (`build/`, `dist/`) y cachés de Python.
 
 Antes de cada `git add`, revise `git status` para confirmar que no aparecen archivos con datos reales. No agregue secretos, perfiles ni facturas ni siquiera en ramas privadas.
@@ -59,7 +59,7 @@ Para eliminar todos los datos locales, cierre la aplicación y borre la carpeta 
 
 ## Datos sintéticos en pruebas y diagnóstico
 
-Las pruebas automatizadas y el autodiagnóstico usan exclusivamente datos sintéticos: contratos, teléfonos, PDF y Excel ficticios en directorios temporales. El autodiagnóstico no abre el portal EPM ni usa los datos reales de la carpeta de la aplicación.
+Las pruebas automatizadas y el autodiagnóstico usan exclusivamente datos sintéticos: contratos, teléfonos, nombres y PDF ficticios en directorios temporales. El autodiagnóstico no abre el portal EPM ni usa los datos reales de la carpeta de la aplicación.
 
 ## Obligaciones del usuario
 

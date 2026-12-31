@@ -1,4 +1,3 @@
-from pathlib import Path
 from tkinter import messagebox
 
 import customtkinter as ctk
@@ -21,11 +20,10 @@ from app.utils.tiempo import formatear_fecha
 COLUMNAS = [
     ("id", "#", 50),
     ("creada", "Creada", 145),
-    ("archivo", "Archivo", 210),
-    ("hoja", "Hoja", 110),
     ("estado", "Estado", 160),
     ("total", "Total", 65),
     ("confirmados", "Confirmados", 100),
+    ("pagadas", "Pagadas", 75),
     ("errores", "Fallidos", 75),
     ("omitidos", "Omitidos", 75),
 ]
@@ -153,11 +151,10 @@ class PaginaHistorial(PaginaBase):
                 values=(
                     fila["id"],
                     formatear_fecha(fila.get("creada_en")),
-                    Path(fila["archivo_origen"]).name,
-                    fila["hoja"],
                     etiqueta_ejecucion(fila.get("estado")),
                     fila.get("total", 0),
                     fila.get("confirmados", 0),
+                    fila.get("pagadas", 0),
                     fila.get("errores", 0),
                     fila.get("omitidos", 0),
                 ),

@@ -14,10 +14,18 @@ def _configuracion_epm():
     ).validar()
 
 
+def _seleccionar_tipo_consulta(pagina):
+    select_tipo = pagina.locator('epm-select[formControlName="tipoFactura"] select').first
+    select_tipo.wait_for(state="visible", timeout=5000)
+    select_tipo.select_option("1")
+
+
 @pytest.mark.integracion
 def test_epm_simulado_descarga_y_valida_pdf():
     sync_playwright, _, _ = requerir_playwright()
-    servidor = ServidorEPM()
+    servidor = ServidorEPM(
+        configuracion={"contratos": ["1234567", "7654321"], "retrasos": {"1234567": 2}}
+    )
     servidor.iniciar()
     playwright = sync_playwright().start()
     navegador = playwright.chromium.launch(headless=True)
@@ -30,12 +38,16 @@ def test_epm_simulado_descarga_y_valida_pdf():
             url_inicio=f"{servidor.url}/inicio",
             url_facturas=f"{servidor.url}/facturas",
         )
-        campo = epm.asegurar_acceso_facturas()
-        assert campo is not None
+        pagina.goto(f"{servidor.url}/facturas", wait_until="domcontentloaded", timeout=30000)
+        _seleccionar_tipo_consulta(pagina)
         informacion = epm.consultar_y_descargar("1234567")
-        assert informacion["datos"].startswith(b"%PDF-")
-        assert informacion["paginas"] == 2
+        assert informacion["pagada"] is False
+        assert informacion["retrasos"] == 2
+        assert informacion["datos"].lstrip().startswith(b"%PDF-")
         assert "1234567" in informacion["texto"]
+        assert informacion["paginas"] >= 2
+        assert informacion["precio"] == "$ 156.789,00"
+        assert informacion["precio_en_rojo"] is False
     finally:
         contexto.close()
         navegador.close()
@@ -44,9 +56,11 @@ def test_epm_simulado_descarga_y_valida_pdf():
 
 
 @pytest.mark.integracion
-def test_epm_simulado_informa_contrato_sin_facturas():
+def test_epm_simulado_factura_pagada_sin_descarga():
     sync_playwright, _, _ = requerir_playwright()
-    servidor = ServidorEPM()
+    servidor = ServidorEPM(
+        configuracion={"contratos": ["1234567", "7654321"], "pagados": ["1234567"]}
+    )
     servidor.iniciar()
     playwright = sync_playwright().start()
     navegador = playwright.chromium.launch(headless=True)
@@ -59,9 +73,70 @@ def test_epm_simulado_informa_contrato_sin_facturas():
             url_inicio=f"{servidor.url}/inicio",
             url_facturas=f"{servidor.url}/facturas",
         )
-        epm.asegurar_acceso_facturas()
+        pagina.goto(f"{servidor.url}/facturas", wait_until="domcontentloaded", timeout=30000)
+        _seleccionar_tipo_consulta(pagina)
+        informacion = epm.consultar_y_descargar("1234567")
+        assert informacion["pagada"] is True
+        assert informacion["datos"] is None
+        assert informacion["retrasos"] == 0
+    finally:
+        contexto.close()
+        navegador.close()
+        playwright.stop()
+        servidor.cerrar()
+
+
+@pytest.mark.integracion
+def test_epm_simulado_retrasos_varios():
+    sync_playwright, _, _ = requerir_playwright()
+    servidor = ServidorEPM(
+        configuracion={"contratos": ["1234567", "7654321"], "retrasos": {"7654321": 4}}
+    )
+    servidor.iniciar()
+    playwright = sync_playwright().start()
+    navegador = playwright.chromium.launch(headless=True)
+    contexto = navegador.new_context(accept_downloads=True)
+    pagina = contexto.new_page()
+    try:
+        epm = AutomatizadorEPM(
+            pagina,
+            _configuracion_epm(),
+            url_inicio=f"{servidor.url}/inicio",
+            url_facturas=f"{servidor.url}/facturas",
+        )
+        pagina.goto(f"{servidor.url}/facturas", wait_until="domcontentloaded", timeout=30000)
+        _seleccionar_tipo_consulta(pagina)
+        informacion = epm.consultar_y_descargar("7654321")
+        assert informacion["pagada"] is False
+        assert informacion["retrasos"] == 4
+        assert informacion["datos"].lstrip().startswith(b"%PDF-")
+    finally:
+        contexto.close()
+        navegador.close()
+        playwright.stop()
+        servidor.cerrar()
+
+
+@pytest.mark.integracion
+def test_epm_simulado_contrato_sin_seleccion_falla():
+    sync_playwright, _, _ = requerir_playwright()
+    servidor = ServidorEPM(configuracion={"contratos": ["1234567"]})
+    servidor.iniciar()
+    playwright = sync_playwright().start()
+    navegador = playwright.chromium.launch(headless=True)
+    contexto = navegador.new_context(accept_downloads=True)
+    pagina = contexto.new_page()
+    try:
+        epm = AutomatizadorEPM(
+            pagina,
+            _configuracion_epm(),
+            url_inicio=f"{servidor.url}/inicio",
+            url_facturas=f"{servidor.url}/facturas",
+        )
+        pagina.goto(f"{servidor.url}/facturas", wait_until="domcontentloaded", timeout=30000)
+        _seleccionar_tipo_consulta(pagina)
         with pytest.raises(ErrorPortal):
-            epm.consultar_y_descargar("9999999")
+            epm.consultar_y_descargar("8888888")
     finally:
         contexto.close()
         navegador.close()

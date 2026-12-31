@@ -7,6 +7,7 @@ from app.core.estados import ETIQUETAS_ESTADO, EstadoProcesamiento, etiqueta_est
 from app.interface.componentes import (
     COLOR_ACENTO,
     COLOR_ACENTO_HOVER,
+    COLOR_PRECIO_ROJO,
     COLOR_TEXTO,
     COLORES_ESTADO,
     abrir_ruta,
@@ -23,12 +24,16 @@ COLUMNAS = [
     ("fila", "Fila", 55),
     ("contrato", "Contrato", 105),
     ("telefono", "Teléfono", 140),
+    ("retrasos", "Retrasos", 75),
+    ("precio", "Precio", 120),
     ("estado", "Estado", 175),
     ("confirmado", "Confirmado", 95),
     ("fecha_confirmacion", "Fecha confirmación", 145),
     ("actualizado", "Última actualización", 145),
     ("detalle", "Detalle", 260),
 ]
+
+TAG_PRECIO_ROJO = "precio_rojo"
 
 
 def como_dict(cliente):
@@ -40,7 +45,12 @@ def como_dict(cliente):
         "fila_excel": cliente.fila_excel,
         "contrato": cliente.contrato,
         "telefono": cliente.telefono,
+        "propietario": cliente.propietario,
+        "inquilino": cliente.inquilino,
         "estado": estado,
+        "retrasos": cliente.retrasos,
+        "precio": cliente.precio,
+        "precio_en_rojo": cliente.precio_en_rojo,
         "confirmado_manualmente": cliente.confirmado_manualmente,
         "fecha_confirmacion": cliente.fecha_confirmacion,
         "fecha_actualizacion": cliente.fecha_actualizacion,
@@ -49,16 +59,27 @@ def como_dict(cliente):
 
 
 def valores_fila(datos):
+    retrasos = datos.get("retrasos") or 0
+    precio = datos.get("precio") or ""
     return (
         datos.get("fila_excel", ""),
         datos.get("contrato", ""),
         formatear_telefono(datos.get("telefono", "")),
+        retrasos,
+        precio,
         etiqueta_estado(datos.get("estado", "")),
         "Sí" if datos.get("confirmado_manualmente") else "No",
         formatear_fecha(datos.get("fecha_confirmacion")) or "—",
         formatear_fecha(datos.get("fecha_actualizacion")) or "—",
         datos.get("error") or "",
     )
+
+
+def _tags_fila(datos):
+    tags = [datos.get("estado", "")]
+    if datos.get("precio_en_rojo"):
+        tags.append(TAG_PRECIO_ROJO)
+    return tuple(tags)
 
 
 class PaginaClientes(PaginaBase):
@@ -115,6 +136,7 @@ class PaginaClientes(PaginaBase):
         self._arbol = tabla["arbol"]
         for estado, color in COLORES_ESTADO.items():
             self._arbol.tag_configure(estado, foreground=color)
+        self._arbol.tag_configure(TAG_PRECIO_ROJO, foreground=COLOR_PRECIO_ROJO)
         self._arbol.bind("<<TreeviewSelect>>", self._al_seleccionar)
         acciones = ctk.CTkFrame(self, fg_color="transparent")
         acciones.grid(row=2, column=0, sticky="ew", padx=22, pady=(0, 18))
@@ -162,7 +184,7 @@ class PaginaClientes(PaginaBase):
             datos = como_dict(cliente)
             iid = str(datos["id"])
             self._arbol.insert(
-                "", "end", iid=iid, values=valores_fila(datos), tags=(datos["estado"],)
+                "", "end", iid=iid, values=valores_fila(datos), tags=_tags_fila(datos)
             )
         if estado_filtro is None:
             self._contador.configure(text=f"{len(clientes)} clientes en la ejecución #{ejecucion.id}")
@@ -248,7 +270,7 @@ class PaginaClientes(PaginaBase):
                 return
             iid = str(datos.get("id"))
             if self._arbol.exists(iid):
-                self._arbol.item(iid, values=valores_fila(datos), tags=(datos.get("estado", ""),))
+                self._arbol.item(iid, values=valores_fila(datos), tags=_tags_fila(datos))
                 if self._seleccionado_id == datos.get("id"):
                     cliente = self._cliente_seleccionado()
                     if cliente is not None:
