@@ -1,5 +1,5 @@
 import pytest
-from simuladores import instalar_rutas_epm, requerir_playwright
+from simuladores import ServidorEPM, requerir_playwright
 
 from app.config import Configuracion
 from app.services.epm import AutomatizadorEPM
@@ -17,17 +17,18 @@ def _configuracion_epm():
 @pytest.mark.integracion
 def test_epm_simulado_descarga_y_valida_pdf():
     sync_playwright, _, _ = requerir_playwright()
+    servidor = ServidorEPM()
+    servidor.iniciar()
     playwright = sync_playwright().start()
     navegador = playwright.chromium.launch(headless=True)
     contexto = navegador.new_context(accept_downloads=True)
     pagina = contexto.new_page()
     try:
-        instalar_rutas_epm(pagina)
         epm = AutomatizadorEPM(
             pagina,
             _configuracion_epm(),
-            url_inicio="https://epm.test/inicio",
-            url_facturas="https://epm.test/facturas",
+            url_inicio=f"{servidor.url}/inicio",
+            url_facturas=f"{servidor.url}/facturas",
         )
         campo = epm.asegurar_acceso_facturas()
         assert campo is not None
@@ -39,22 +40,24 @@ def test_epm_simulado_descarga_y_valida_pdf():
         contexto.close()
         navegador.close()
         playwright.stop()
+        servidor.cerrar()
 
 
 @pytest.mark.integracion
 def test_epm_simulado_informa_contrato_sin_facturas():
     sync_playwright, _, _ = requerir_playwright()
+    servidor = ServidorEPM()
+    servidor.iniciar()
     playwright = sync_playwright().start()
     navegador = playwright.chromium.launch(headless=True)
     contexto = navegador.new_context(accept_downloads=True)
     pagina = contexto.new_page()
     try:
-        instalar_rutas_epm(pagina)
         epm = AutomatizadorEPM(
             pagina,
             _configuracion_epm(),
-            url_inicio="https://epm.test/inicio",
-            url_facturas="https://epm.test/facturas",
+            url_inicio=f"{servidor.url}/inicio",
+            url_facturas=f"{servidor.url}/facturas",
         )
         epm.asegurar_acceso_facturas()
         with pytest.raises(ErrorPortal):
@@ -63,3 +66,4 @@ def test_epm_simulado_informa_contrato_sin_facturas():
         contexto.close()
         navegador.close()
         playwright.stop()
+        servidor.cerrar()

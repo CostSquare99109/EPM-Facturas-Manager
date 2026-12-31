@@ -1,4 +1,6 @@
 import json
+import threading
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
 
 import pymupdf
@@ -56,11 +58,11 @@ HTML_EPM = """<!doctype html>
       descargar.textContent = 'Descargar factura';
       descargar.addEventListener('click', () => {
         const enlace = document.createElement('a');
-        enlace.href = 'https://epm.test/factura.pdf?contrato=' + contrato;
+        enlace.href = 'factura.pdf?contrato=' + contrato;
         enlace.download = 'factura_' + contrato + '.pdf';
         document.body.appendChild(enlace);
         enlace.click();
-        enlace.remove();
+        setTimeout(() => enlace.remove(), 1000);
       });
       tarjeta.appendChild(descargar);
       resultados.appendChild(tarjeta);
@@ -165,28 +167,51 @@ def html_whatsapp(telefono_auto_enter=""):
     return HTML_WHATSAPP.replace("'__TELEFONO_AUTO__'", json.dumps(str(telefono_auto_enter or "")))
 
 
-def instalar_rutas_epm(pagina, fabrica_pdf=crear_pdf_factura):
-    def manejador(ruta):
-        url = ruta.request.url
-        if "factura.pdf" in url:
-            consulta = parse_qs(urlparse(url).query)
-            contrato = (consulta.get("contrato") or ["1234567"])[0]
-            ruta.fulfill(
-                status=200,
-                headers={
-                    "content-type": "application/pdf",
-                    "content-disposition": 'attachment; filename="factura.pdf"',
-                },
-                body=fabrica_pdf(contrato),
-            )
-            return
-        ruta.fulfill(
-            status=200,
-            headers={"content-type": "text/html; charset=utf-8"},
-            body=HTML_EPM,
-        )
+class ServidorEPM:
+    def __init__(self, fabrica_pdf=crear_pdf_factura):
+        self.fabrica_pdf = fabrica_pdf
+        simulador = self
 
-    pagina.route("https://epm.test/**", manejador)
+        class Manejador(BaseHTTPRequestHandler):
+            protocol_version = "HTTP/1.1"
+
+            def log_message(self, formato, *args):
+                pass
+
+            def do_GET(self):
+                destino = urlparse(self.path)
+                if destino.path.endswith("/factura.pdf"):
+                    consulta = parse_qs(destino.query)
+                    contrato = (consulta.get("contrato") or ["1234567"])[0]
+                    cuerpo = simulador.fabrica_pdf(contrato)
+                    tipo = "application/pdf"
+                    disposicion = 'attachment; filename="factura.pdf"'
+                else:
+                    cuerpo = HTML_EPM.encode("utf-8")
+                    tipo = "text/html; charset=utf-8"
+                    disposicion = None
+                self.send_response(200)
+                self.send_header("Content-Type", tipo)
+                if disposicion:
+                    self.send_header("Content-Disposition", disposicion)
+                self.send_header("Content-Length", str(len(cuerpo)))
+                self.end_headers()
+                self.wfile.write(cuerpo)
+
+        self._servidor = ThreadingHTTPServer(("127.0.0.1", 0), Manejador)
+        self._hilo = threading.Thread(target=self._servidor.serve_forever, daemon=True)
+
+    @property
+    def url(self):
+        return f"http://127.0.0.1:{self._servidor.server_address[1]}"
+
+    def iniciar(self):
+        self._hilo.start()
+
+    def cerrar(self):
+        self._servidor.shutdown()
+        self._servidor.server_close()
+        self._hilo.join(timeout=5)
 
 
 def instalar_rutas_whatsapp(pagina, telefono_auto_enter=""):

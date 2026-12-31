@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 from PIL import Image
-from simuladores import instalar_rutas_epm, instalar_rutas_whatsapp, requerir_playwright
+from simuladores import ServidorEPM, instalar_rutas_whatsapp, requerir_playwright
 
 from app.config import Configuracion, RutasApp
 from app.core.control import ControlEjecucion
@@ -41,7 +41,6 @@ class SesionSimulada:
             if self.contexto_whatsapp.pages
             else self.contexto_whatsapp.new_page()
         )
-        instalar_rutas_epm(self.pagina_epm)
         instalar_rutas_whatsapp(self.pagina_whatsapp, telefono_auto_enter)
 
     def iniciar(self):
@@ -66,11 +65,13 @@ def _confirmar_por_boton(repositorio, cliente_id, control, terminar):
 @pytest.mark.integracion
 def test_orquestador_completo_con_navegador_real_y_html_simulado(tmp_path):
     requerir_playwright()
+    servidor = ServidorEPM()
+    servidor.iniciar()
     rutas = RutasApp(tmp_path / "datos")
     repositorio = Repositorio(rutas.base_datos)
     configuracion = Configuracion(
-        url_epm_inicio="https://epm.test/inicio",
-        url_epm_facturas="https://epm.test/facturas",
+        url_epm_inicio=f"{servidor.url}/inicio",
+        url_epm_facturas=f"{servidor.url}/facturas",
         url_whatsapp="https://whatsapp.test",
         dpi_imagen=72,
         tiempo_espera_resultado_epm=10,
@@ -113,6 +114,7 @@ def test_orquestador_completo_con_navegador_real_y_html_simulado(tmp_path):
         terminar.set()
         hilo_confirmador.join(timeout=5)
         sesion.cerrar()
+        servidor.cerrar()
     assert resultado == ResultadoJornada.COMPLETADA
     actualizados = repositorio.listar_clientes(ejecucion.id)
     assert all(cliente.estado == EstadoProcesamiento.CONFIRMADO_MANUALMENTE for cliente in actualizados)

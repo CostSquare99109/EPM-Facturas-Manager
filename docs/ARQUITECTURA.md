@@ -97,7 +97,7 @@ La confirmación por botón solo es válida durante la espera activa: `confirmar
 ## Pruebas
 
 - **Unitarias** (`tests/test_*.py`): configuración, normalización, Excel, PDF, repositorio, orquestador con fábricas falsas que simulan EPM y WhatsApp, control, diagnóstico, arranque e interfaz (estas últimas se omiten sin `tkinter` o sin entorno gráfico).
-- **Integración** (`tests/integracion/`): Playwright real con Chromium headless y rutas locales simuladas. Se omiten si Playwright Python no está disponible.
+- **Integración** (`tests/integracion/`): Playwright real con Chromium headless. El portal EPM simulado se sirve desde un servidor HTTP local (sin interceptación de peticiones, para que Chromium no cancele las descargas) y WhatsApp Web usa rutas simuladas de Playwright. Se omiten si Playwright Python no está disponible.
   - EPM: descarga de PDF y contrato sin facturas.
   - WhatsApp: preparación y confirmación por Enter, preparación y confirmación por botón, omisión y detención.
   - Orquestador completo con sesión de navegador real, dos clientes, confirmación por Enter en el primero y por botón en el segundo, verificación de archivos y eventos.
