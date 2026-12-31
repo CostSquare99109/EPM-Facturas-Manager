@@ -12,6 +12,7 @@ from app.core.control import ControlEjecucion
 from app.core.estados import EstadoProcesamiento
 from app.core.eventos import BusEventos
 from app.models.importacion import FilaValidada
+from app.services.epm import AutomatizadorEPM
 from app.services.navegador import opciones_contexto
 from app.services.orquestador import Orquestador, ResultadoJornada
 from app.services.repositorio import Repositorio
@@ -70,8 +71,6 @@ def test_orquestador_completo_con_navegador_real_y_html_simulado(tmp_path):
     rutas = RutasApp(tmp_path / "datos")
     repositorio = Repositorio(rutas.base_datos)
     configuracion = Configuracion(
-        url_epm_inicio=f"{servidor.url}/inicio",
-        url_epm_facturas=f"{servidor.url}/facturas",
         url_whatsapp="https://whatsapp.test",
         dpi_imagen=72,
         tiempo_espera_resultado_epm=10,
@@ -107,6 +106,13 @@ def test_orquestador_completo_con_navegador_real_y_html_simulado(tmp_path):
             bus,
             control,
             fabrica_sesion=lambda: sesion,
+            fabrica_epm=lambda pagina, config, registrar: AutomatizadorEPM(
+                pagina,
+                config,
+                url_inicio=f"{servidor.url}/inicio",
+                url_facturas=f"{servidor.url}/facturas",
+                registrar=registrar,
+            ),
             headless=True,
         )
         resultado = orquestador.ejecutar()
