@@ -435,8 +435,6 @@ class AutomatizadorEPM:
                 "datos": None,
                 "pagada": True,
                 "retrasos": retrasos,
-                "precio": None,
-                "precio_en_rojo": False,
             }
         boton_pdf = self._boton_pdf_primera_fila()
         if boton_pdf is None:
@@ -451,8 +449,6 @@ class AutomatizadorEPM:
         informacion["datos"] = datos
         informacion["pagada"] = False
         informacion["retrasos"] = retrasos
-        informacion["precio"] = None
-        informacion["precio_en_rojo"] = False
         return informacion
 
     def consultar_y_descargar(self, contrato, control=None):

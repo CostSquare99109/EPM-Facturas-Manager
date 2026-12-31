@@ -74,8 +74,6 @@ class FakeEPM:
                 "datos": None,
                 "pagada": True,
                 "retrasos": 2,
-                "precio": None,
-                "precio_en_rojo": False,
             }
         return {
             "paginas": 2,
@@ -83,8 +81,6 @@ class FakeEPM:
             "datos": self.pdf,
             "pagada": False,
             "retrasos": 0,
-            "precio": None,
-            "precio_en_rojo": False,
         }
 
     def pagina_abierta(self):

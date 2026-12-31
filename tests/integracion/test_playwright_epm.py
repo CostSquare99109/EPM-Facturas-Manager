@@ -4,6 +4,7 @@ from simuladores import ServidorEPM, requerir_playwright
 from app.config import Configuracion
 from app.services.epm import AutomatizadorEPM
 from app.services.errores import ErrorPortal
+from app.services.pdf_service import leer_precio_pagina2
 
 
 def _configuracion_epm():
@@ -46,8 +47,9 @@ def test_epm_simulado_descarga_y_valida_pdf():
         assert informacion["datos"].lstrip().startswith(b"%PDF-")
         assert "1234567" in informacion["texto"]
         assert informacion["paginas"] >= 2
-        assert informacion["precio"] == "$ 156.789,00"
-        assert informacion["precio_en_rojo"] is False
+        precio = leer_precio_pagina2(informacion["datos"])
+        assert precio["precio"] == "$ 156.789,00"
+        assert precio["precio_en_rojo"] is False
     finally:
         contexto.close()
         navegador.close()
