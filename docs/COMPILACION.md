@@ -99,6 +99,7 @@ Verificación esperada del artefacto:
 ## Estado de verificación
 
 - Verificado en Termux (Android ARM64): pruebas unitarias, Ruff, compilación de módulos Python, autodiagnóstico sin Playwright ni interfaz gráfica y generación del icono.
-- Pendiente de ejecutar en Windows: pruebas de interfaz, pruebas de integración con Playwright real, compilación con PyInstaller, autodiagnóstico del ejecutable y armado del ZIP.
+- Verificado en Windows (GitHub Actions, ejecución 52881346607 del 2026-12-31, commit `610df49`): Ruff limpio, las 102 pruebas pasan (unitarias, interfaz con Tkinter real e integración con Chromium real), compilación con PyInstaller, autodiagnóstico del ejecutable con `Resultado: CORRECTO` (incluye Chromium headless con página de prueba) y ZIP publicado como artefacto.
+- Artefacto verificado localmente: `EPM-Facturas-Manager-1.0.0-windows-x64.zip` de 579 856 186 bytes con 2038 entradas; SHA-256 `657a59f1554b1dcfa570190bf5840447d98a4b728e69129ea1c0b9a5ada3c594` confirmado con `sha256sum -c`. El ZIP contiene `EPMFacturas.exe` (6 673 088 bytes), `_internal` con Chromium 1260 embebido y `node.exe` del driver de Playwright, `LEEME.txt` y `PRIVACIDAD.md`; sin bases de datos, configuraciones, Excel ni carpetas de datos.
 
-Los resultados de la primera ejecución del workflow deben registrarse aquí y en el reporte final.
+Incidentes ajenos ocurridos durante la primera semana de este workflow: una degradación de GitHub Actions (resuelta) retrasó la asignación de runners, y las primeras pruebas de integración revelaron que Chromium cancela descargas cuando la petición es interceptada con `page.route`; por eso el portal EPM simulado se sirve desde un servidor HTTP local.
