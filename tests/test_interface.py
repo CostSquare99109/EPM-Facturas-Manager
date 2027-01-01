@@ -131,8 +131,12 @@ def test_pagina_automatizacion_muestra_confirmacion_pendiente(tmp_path):
         ventana.destroy()
 
 
-def test_pagina_clientes_manual_agrega_y_crea_ejecucion(tmp_path):
+def test_pagina_clientes_manual_agrega_y_crea_ejecucion(tmp_path, monkeypatch):
     _requerir_entorno_grafico()
+    monkeypatch.setattr(
+        "app.interface.paginas.clientes_manual.messagebox.showinfo",
+        lambda *args, **kwargs: None,
+    )
     from app.interface.contexto import ContextoApp
 
     rutas = RutasApp(tmp_path / "datos2")

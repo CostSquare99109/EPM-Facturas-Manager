@@ -155,7 +155,7 @@ def html_historicos(configuracion):
       constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        this.shadowRoot.innerHTML = '<div class="epm-select"><select></select></div>';
+        this.shadowRoot.innerHTML = '<style>select{width:100%}</style><div class="epm-select"><select></select></div>';
         this._select = this.shadowRoot.querySelector('select');
         this.value = '';
         this._select.addEventListener('change', () => {
@@ -195,7 +195,9 @@ def html_historicos(configuracion):
       constructor() {
         super();
         this.attachShadow({ mode: 'open' });
-        this.shadowRoot.innerHTML = '<button type="button"><slot></slot></button>';
+        this.shadowRoot.innerHTML =
+          '<style>button{width:100%;height:100%;min-height:32px}</style>' +
+          '<button type="button"><slot></slot></button>';
         this._boton = this.shadowRoot.querySelector('button');
         this._boton.addEventListener('click', () => {
           if (this.hasAttribute('disabled')) {

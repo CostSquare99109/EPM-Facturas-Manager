@@ -406,10 +406,9 @@ class AutomatizadorEPM:
     def _hacer_clic_consultar(self, boton, control):
         self._verificar_detencion(control)
         with suppress(Exception):
-            boton.click(timeout=15000)
+            boton.dispatch_event("epmClick", timeout=15000)
             return
-        with suppress(Exception):
-            boton.dispatch_event("epmClick")
+        boton.click(timeout=15000)
 
     def _boton_pdf_primera_fila(self):
         filas = self.pagina.locator("app-custom-epm-table tbody tr")

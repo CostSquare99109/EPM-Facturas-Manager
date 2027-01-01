@@ -33,7 +33,7 @@ COLUMNAS = [
 
 
 class PaginaClientesManual(PaginaBase):
-    titulo = "Clientes"
+    titulo = "Clientes (alta manual)"
     subtitulo = "Registre los clientes a mano y cree la ejecución para iniciar la jornada"
 
     def __init__(self, master, contexto, navegar):
