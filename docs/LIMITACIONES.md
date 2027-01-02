@@ -73,6 +73,7 @@ En esos casos existe el botón **Confirmar envío manual**, que solo está activ
 - El programa se diseñó para Windows 10/11 de 64 bits. No se ha probado en Windows 7/8, Linux ni macOS.
 - La aplicación no es un servicio: si se cierra la ventana o se apaga el equipo, la jornada se interrumpe. Al reabrir se recuperan los clientes en proceso.
 - El canal `msedge` o `chrome` depende de que esos navegadores estén instalados y permitan perfiles persistentes. El canal recomendado es `chromium`.
+- El canal `chrome_real` abre el Google Chrome instalado como ventana normal y se conecta por un puerto de depuración solo local (`127.0.0.1`, puerto libre elegido por la aplicación) con el perfil propio de la aplicación (`perfiles\epm`); no use su perfil personal de Chrome con este canal. Al terminar la jornada la aplicación cierra esa ventana de Chrome. La verificación de Cloudflare sigue resolviéndola la persona al iniciar sesión; la aplicación no la evade.
 - Los tiempos configurados son esperas máximas; una conexión lenta o un portal que responde despacio puede agotarlos. Auméntelos en Configuración si es necesario.
 
 ## Recomendaciones de operación

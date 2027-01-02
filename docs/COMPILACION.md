@@ -56,7 +56,7 @@ Pasos:
    ```
 
    Como el ejecutable no tiene consola, el paso lo inicia con `Start-Process -Wait -PassThru`, espera el reporte y verifica que el código de salida sea 0 y que el archivo contenga `Resultado: CORRECTO`. El autodiagnóstico trabaja en un directorio temporal propio. El reporte incluye la verificación de Python, dependencias, SQLite, conversión PDF a JPG y el inicio de Chromium headless con una página de prueba.
-8. Armado del ZIP portable `EPM-Facturas-Manager-1.1.0-windows-x64.zip` con `EPMFacturas.exe`, `_internal`, `LEEME.txt` y `PRIVACIDAD.md`. El paso comprueba que el ZIP contenga el ejecutable y `_internal`, que no incluya bases de datos, configuraciones, ni carpetas de datos o perfiles, y genera el archivo `.sha256`.
+8. Armado del ZIP portable `EPM-Facturas-Manager-1.1.1-windows-x64.zip` con `EPMFacturas.exe`, `_internal`, `LEEME.txt` y `PRIVACIDAD.md`. El paso comprueba que el ZIP contenga el ejecutable y `_internal`, que no incluya bases de datos, configuraciones, ni carpetas de datos o perfiles, y genera el archivo `.sha256`.
 9. Publicación del ZIP, su `.sha256` y el reporte de autodiagnóstico como artefacto `EPM-Facturas-Manager-windows-x64` con retención de 30 días.
 
 ## Compilación local en Windows
@@ -90,7 +90,7 @@ gh run download <id-ejecucion> --name EPM-Facturas-Manager-windows-x64 --dir des
 
 Verificación esperada del artefacto:
 
-1. `EPM-Facturas-Manager-1.1.0-windows-x64.zip` existe y tiene un tamaño de varios cientos de megabytes por incluir Chromium.
+1. `EPM-Facturas-Manager-1.1.1-windows-x64.zip` existe y tiene un tamaño de varios cientos de megabytes por incluir Chromium.
 2. El archivo `.sha256` coincide con el hash calculado localmente (`sha256sum` en Linux/Termux o `Get-FileHash` en Windows).
 3. El reporte de autodiagnóstico termina con `Resultado: CORRECTO` y muestra `[OK] Navegador Chromium`.
 4. Al descomprimir el ZIP aparecen `EPMFacturas.exe`, `_internal\`, `LEEME.txt` y `PRIVACIDAD.md`, sin datos de usuarios ni perfiles.

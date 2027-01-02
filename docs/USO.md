@@ -40,7 +40,7 @@ Antes de la primera jornada revise **Configuración**:
 
 - **Mensaje de WhatsApp**: admite los campos `{contrato}`, `{telefono}`, `{propietario}`, `{inquilino}`, `{mes_actual}` y `{mes_pasado}`. Los meses se calculan con la fecha local: `{mes_actual}` es el mes en curso y `{mes_pasado}` el mes anterior (cruzando año si corresponde). No se permiten otros campos, formatos ni conversiones.
 - **URLs**: direcciones `https://` del portal de EPM y de WhatsApp Web.
-- **Canal de navegador**: `chromium` usa Chromium incluido en el paquete; `msedge` y `chrome` usan el navegador instalado en el equipo. Se recomienda Chromium incluido.
+- **Canal de navegador**: `chromium` usa Chromium incluido en el paquete; `msedge` y `chrome` usan el navegador instalado lanzado por la aplicación; `chrome_real` abre una ventana normal de Google Chrome instalado (sin banderas de automatización) y la aplicación se conecta a ella por un puerto local de depuración (`127.0.0.1`) para continuar tras su inicio de sesión manual. Use `chrome_real` si Cloudflare bloquea el inicio de sesión en los demás canales; no cierre esa ventana de Chrome durante la jornada. Se recomienda Chromium incluido en uso normal.
 - **DPI de la imagen**: resolución de la conversión de la segunda página a JPG (72 a 300).
 - **Tiempos**: esperas máximas de inicio de sesión, descarga, chat y resultado de EPM, y número de reintentos de consulta.
 - **Confirmar con Enter**: habilita la detección de Enter en WhatsApp Web. Si se desactiva, la confirmación se realiza únicamente con el botón **Confirmar envío manual**.

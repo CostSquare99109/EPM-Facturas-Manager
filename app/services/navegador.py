@@ -1,5 +1,9 @@
 import os
+import socket
+import subprocess
 import sys
+import time
+import urllib.request
 from contextlib import suppress
 from pathlib import Path
 
@@ -65,6 +69,41 @@ def pagina_inicial(contexto):
     return contexto.new_page()
 
 
+def ruta_chrome_real():
+    for variable in ("ProgramFiles", "ProgramFiles(x86)", "LocalAppData"):
+        base = (os.environ.get(variable) or "").strip()
+        if not base:
+            continue
+        ruta = Path(base) / "Google" / "Chrome" / "Application" / "chrome.exe"
+        if ruta.is_file():
+            return ruta
+    return None
+
+
+def _puerto_libre():
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sonda:
+        sonda.bind(("127.0.0.1", 0))
+        return int(sonda.getsockname()[1])
+
+
+def _esperar_puerto_depuracion(puerto, proceso):
+    limite = time.monotonic() + 20
+    direccion = f"http://127.0.0.1:{puerto}/json/version"
+    while time.monotonic() < limite:
+        if proceso.poll() is not None:
+            raise ErrorNavegador(
+                "Google Chrome se cerró al abrirse (código " + str(proceso.returncode) + ")."
+            )
+        try:
+            with urllib.request.urlopen(direccion, timeout=2) as respuesta:
+                if respuesta.status == 200:
+                    return
+        except Exception:
+            pass
+        time.sleep(0.25)
+    raise ErrorNavegador("Chrome real no abrió su puerto local de conexión a tiempo.")
+
+
 class SesionNavegadores:
     def __init__(self, rutas, configuracion, headless=False):
         self.rutas = rutas
@@ -75,24 +114,31 @@ class SesionNavegadores:
         self.contexto_whatsapp = None
         self.pagina_epm = None
         self.pagina_whatsapp = None
+        self._proceso_chrome_real = None
+        self._navegador_real = None
 
     def iniciar(self):
         sync_playwright, _, _ = cargar_playwright()
         self._playwright = sync_playwright().start()
         try:
             self._limpiar_descargas()
-            self.contexto_epm = lanzar_contexto_persistente(
-                self._playwright,
-                self.rutas.perfil_epm,
-                self.configuracion.canal_navegador,
-                headless=self.headless,
-                directorio_descargas=self.rutas.descargas_epm,
-            )
-            self.pagina_epm = pagina_inicial(self.contexto_epm)
+            canal = self.configuracion.canal_navegador
+            if canal == "chrome_real":
+                self._iniciar_epm_chrome_real()
+            else:
+                self.contexto_epm = lanzar_contexto_persistente(
+                    self._playwright,
+                    self.rutas.perfil_epm,
+                    canal,
+                    headless=self.headless,
+                    directorio_descargas=self.rutas.descargas_epm,
+                )
+                self.pagina_epm = pagina_inicial(self.contexto_epm)
+            canal_whatsapp = "chromium" if canal == "chrome_real" else canal
             self.contexto_whatsapp = lanzar_contexto_persistente(
                 self._playwright,
                 self.rutas.perfil_whatsapp,
-                self.configuracion.canal_navegador,
+                canal_whatsapp,
                 headless=self.headless,
             )
             self.pagina_whatsapp = pagina_inicial(self.contexto_whatsapp)
@@ -100,6 +146,50 @@ class SesionNavegadores:
         except Exception:
             self.cerrar()
             raise
+
+    def _iniciar_epm_chrome_real(self):
+        ejecutable = ruta_chrome_real()
+        if ejecutable is None:
+            raise ErrorNavegador(
+                "No se encontró Google Chrome instalado en el equipo. Instálelo o vuelva "
+                "al canal de navegador Chromium incluido."
+            )
+        puerto = _puerto_libre()
+        perfil = Path(self.rutas.perfil_epm)
+        perfil.mkdir(parents=True, exist_ok=True)
+        argumentos = [
+            str(ejecutable),
+            f"--remote-debugging-port={puerto}",
+            "--remote-debugging-address=127.0.0.1",
+            f"--user-data-dir={perfil}",
+            "--no-first-run",
+            "--no-default-browser-check",
+            "--start-maximized",
+            "about:blank",
+        ]
+        try:
+            self._proceso_chrome_real = subprocess.Popen(
+                argumentos, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL
+            )
+        except OSError as exc:
+            raise ErrorNavegador(
+                "No se pudo abrir Google Chrome: " + str(exc).splitlines()[0][:200]
+            ) from exc
+        _esperar_puerto_depuracion(puerto, self._proceso_chrome_real)
+        try:
+            self._navegador_real = self._playwright.chromium.connect_over_cdp(
+                f"http://127.0.0.1:{puerto}"
+            )
+        except Exception as exc:
+            detalle = str(exc).splitlines()[0][:250]
+            raise ErrorNavegador(
+                "No se pudo conectar con la ventana de Chrome real. Detalle: " + detalle
+            ) from exc
+        if self._navegador_real.contexts:
+            self.contexto_epm = self._navegador_real.contexts[0]
+        else:
+            self.contexto_epm = self._navegador_real.new_context()
+        self.pagina_epm = pagina_inicial(self.contexto_epm)
 
     def _limpiar_descargas(self):
         carpeta = Path(self.rutas.descargas_epm)
@@ -123,3 +213,13 @@ class SesionNavegadores:
             with suppress(Exception):
                 self._playwright.stop()
             self._playwright = None
+        proceso = self._proceso_chrome_real
+        self._proceso_chrome_real = None
+        self._navegador_real = None
+        if proceso is not None and proceso.poll() is None:
+            with suppress(Exception):
+                proceso.terminate()
+                try:
+                    proceso.wait(timeout=5)
+                except Exception:
+                    proceso.kill()

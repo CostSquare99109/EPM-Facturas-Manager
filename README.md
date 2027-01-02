@@ -27,7 +27,7 @@ El paquete portable incluye Python, las dependencias y Chromium, por lo que no r
 
 ## Inicio rápido con el paquete portable
 
-1. Descargue el ZIP `EPM-Facturas-Manager-1.1.0-windows-x64.zip` desde el artefacto del workflow de GitHub Actions.
+1. Descargue el ZIP `EPM-Facturas-Manager-1.1.1-windows-x64.zip` desde el artefacto del workflow de GitHub Actions.
 2. Descomprima todo el contenido en una carpeta con permisos de escritura, por ejemplo `C:\Users\<usuario>\EPMFacturasManager`. No ejecute el programa desde dentro del ZIP.
 3. Abra `EPMFacturas.exe`.
 4. En **Configuración** revise el mensaje de WhatsApp, las URLs, los tiempos de espera y el DPI de la imagen.

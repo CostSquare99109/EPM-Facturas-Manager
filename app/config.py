@@ -15,7 +15,12 @@ CAMPOS_MENSAJE_PERMITIDOS = {
     "mes_actual",
     "mes_pasado",
 }
-CANALES_NAVEGADOR = {"chromium": "Chromium incluido", "msedge": "Microsoft Edge", "chrome": "Google Chrome"}
+CANALES_NAVEGADOR = {
+    "chromium": "Chromium incluido",
+    "msedge": "Microsoft Edge",
+    "chrome": "Google Chrome",
+    "chrome_real": "Chrome real conectado",
+}
 
 MESES_ES = [
     "enero",
